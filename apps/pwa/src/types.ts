@@ -15,14 +15,15 @@ export interface ReportDraft {
   lng?: number;
   landmark: string;
   createdAt?: string;
-  status?: 'pending' | 'synced';
+  status?: 'pending' | 'sending' | 'synced' | 'failed';
 }
 
 export interface OutboxReport extends ReportDraft {
   id: string;
   createdAt: string;
-  status: 'pending' | 'synced';
+  status: 'pending' | 'sending' | 'synced' | 'failed';
   exifStripped: boolean;
+  syncError?: string;
 }
 
 export interface AuthorityContact {

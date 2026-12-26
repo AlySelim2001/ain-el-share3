@@ -46,6 +46,26 @@ th{background:#f8fafc;color:#475569;font-weight:800;position:sticky;top:0}
 .footer{padding:18px 24px 28px;color:#475569;border-top:1px solid #dde3ea;background:#f8fafc}
 .print-only{display:none}
 
+/* MapLibre GL dashboard map */
+.source-badge{display:inline-flex;align-items:center;padding:8px 12px;border-radius:999px;font-size:.85rem;font-weight:800}
+.source-badge.live{background:#d1fae5;color:#065f46;border:1px solid #6ee7b7}
+.source-badge.demo{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+.map-shell{margin-top:8px}
+.map-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;font-weight:700;color:#334155}
+.legend .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:5px;vertical-align:middle;border:2px solid #fff;box-shadow:0 0 0 1px #94a3b8}
+.legend .dot.urgent{background:#dc2626}.legend .dot.medium{background:#d97706}.legend .dot.low{background:#16a34a}
+.map-frame{position:relative;width:100%;border:2px solid var(--border);border-radius:14px;overflow:hidden;background:#e8e5dc}
+.map-canvas{position:absolute;inset:0}
+.maplibregl-ctrl-attrib{font-size:.78rem}
+.map-status-row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px}
+.map-sector-label{background:rgba(255,255,255,.92);color:#111827;border:2px solid #0f766e;border-radius:999px;padding:2px 8px;font-size:.78rem;font-weight:800;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.soon-badge{background:#e2e8f0;color:#334155;border:1px solid #94a3b8;border-radius:999px;padding:2px 8px;font-size:.78rem;font-weight:800}
+@media print{
+  .map-frame{height:340px !important}
+  .source-badge{border:1px solid #333;background:#fff !important;color:#000 !important}
+}
+
 :focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.filters{grid-template-columns:repeat(2,1fr)}.crisis-grid{grid-template-columns:1fr}}
 @media (max-width:640px){.kpis,.filters,.crisis-stats{grid-template-columns:1fr}.header{padding:16px}h1{font-size:1.5rem}}

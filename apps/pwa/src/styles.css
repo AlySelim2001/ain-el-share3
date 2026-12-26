@@ -164,3 +164,26 @@ textarea.input { min-height: 120px; resize: vertical; }
 .mode-simple .big-hint, .mode-simple .privacy-note, .mode-simple .footer p { font-size: 1.1rem; }
 .mode-simple .quick-links { flex-direction: column; }
 .mode-simple .quick-links .btn { width: 100%; justify-content: flex-start; font-size: 1.15rem; }
+
+/* MapLibre interactive map */
+.map-shell { margin-top: 12px; }
+.map-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.map-frame { position: relative; width: 100%; border: 2px solid var(--border); border-radius: 14px; overflow: hidden; background: #e8e5dc; }
+.map-canvas { position: absolute; inset: 0; }
+.maplibregl-ctrl-attrib { font-size: 0.78rem; }
+.map-sector-label { background: rgba(255,255,255,.92); color: #111827; border: 2px solid #0f766e; border-radius: 999px; padding: 2px 8px; font-size: .78rem; font-weight: 800; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.map-status-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.map-pill { padding: 6px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; }
+.map-pill.live { background: #d1fae5; color: #065f46; }
+.map-pill.fallback { background: #fef3c7; color: #92400e; }
+.map-attribution { color: var(--muted); font-size: .8rem; }
+.boundary-result { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-weight: 700; }
+.boundary-result.ok { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; }
+.boundary-result.warn { background: #fff7ed; border: 1px solid #fdba74; color: #7c2d12; }
+.badge.sending { background: #dbeafe; color: #1e40af; }
+.badge.failed { background: #fee2e2; color: #991b1b; }
+.sync-error { margin-top: 6px; font-size: .85rem; color: #991b1b; direction: ltr; text-align: left; }
+.upcoming-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; color: var(--muted); font-size: .92rem; }
+.soon-badge { background: #e2e8f0; color: #334155; border: 1px solid #94a3b8; border-radius: 999px; padding: 2px 8px; font-size: .78rem; font-weight: 800; }
+.mode-high-contrast .map-pill.live, .mode-high-contrast .boundary-result.ok, .mode-high-contrast .boundary-result.warn { background: #111; color: #fff; border: 2px solid #22d3ee; }
+.mode-high-contrast .map-pill.fallback { background: #111; color: #fff; border: 2px solid #fff; }

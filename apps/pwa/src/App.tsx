@@ -2,11 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONTACTS, OUT_OF_SCOPE, SECTORS } from './data';
 import { config } from './config';
 import { fetchMapsManifest } from './maps';
-import { listReports, saveReport } from './outbox';
+import { listReports, saveReport, syncOutbox, updateStatus } from './outbox';
 import { stripExifToDataUrl } from './exif';
+import DarElSalamMap from './DarElSalamMap';
+import { classifyBoundary, type BoundaryCheck } from './geo';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
 
 const EMERGENCY = CONTACTS.filter((c) => c.emergency && ['129', '121', '125', '175'].includes(c.phone));
+const ESCALATION = CONTACTS.filter((c) => ['16528', '0225272350'].includes(c.phone));
+const MODE_KEY = 'ain-el-share3-access-mode';
 
 const emptyDraft: ReportDraft = {
   category: null,
@@ -16,7 +20,7 @@ const emptyDraft: ReportDraft = {
   landmark: ''
 };
 
-function speak(text: string) {
+function speakRaw(text: string): boolean {
   if (!('speechSynthesis' in window)) return false;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
@@ -30,31 +34,81 @@ function categoryLabel(id: ServiceCategory | null) {
   return CATEGORIES.find((c) => c.id === id)?.label || 'لم يتم الاختيار';
 }
 
+function statusLabel(status: OutboxReport['status']) {
+  switch (status) {
+    case 'synced': return 'تم الإرسال';
+    case 'sending': return 'جاري الإرسال';
+    case 'failed': return 'فشل الإرسال';
+    default: return 'محفوظ أوفلاين';
+  }
+}
+
 export default function App() {
   const [view, setView] = useState<AppView>('home');
   const [online, setOnline] = useState<boolean>(navigator.onLine);
-  const [mode, setMode] = useState<ViewMode>('standard');
+  const [mode, setMode] = useState<ViewMode>(() => {
+    const saved = localStorage.getItem(MODE_KEY);
+    return (saved === 'simple' || saved === 'high-contrast' || saved === 'large-text' || saved === 'standard')
+      ? saved : 'standard';
+  });
   const [draft, setDraft] = useState<ReportDraft>(emptyDraft);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [queue, setQueue] = useState<OutboxReport[]>([]);
   const [notice, setNotice] = useState<string>('');
   const [mapsKMin, setMapsKMin] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [listening, setListening] = useState(false);
+  const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
+  const [boundary, setBoundary] = useState<BoundaryCheck | null>(null);
   const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
-    const on = () => setOnline(true);
+    localStorage.setItem(MODE_KEY, mode);
+  }, [mode]);
+
+  useEffect(() => {
+    const on = () => { setOnline(true); void syncNow(); };
     const off = () => setOnline(false);
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
     void refreshQueue();
     void fetchMapsManifest().then((m) => { if (m) setMapsKMin(m.k_anonymity ?? 3); });
+    if (navigator.onLine) void syncNow();
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function speak(text: string) {
+    if (!speakRaw(text)) setNotice('المتصفح لا يدعم القراءة الصوتية. يمكنك قراءة النص بدلًا من ذلك.');
+  }
 
   async function refreshQueue() {
     try { setQueue(await listReports()); } catch { /* ignore */ }
+  }
+
+  async function syncNow(onlyId?: string) {
+    if (!navigator.onLine) return;
+    setSyncing(true);
+    try {
+      const res = await syncOutbox(onlyId);
+      await refreshQueue();
+      if (!res.skipped) {
+        if (res.sent > 0) {
+          setNotice(`تم إرسال ${res.sent} بلاغ إلى Supabase بنجاح (باستخدام المفتاح العام مع RLS).`);
+        } else if (res.failed > 0) {
+          setNotice(`تعذر إرسال ${res.failed} بلاغ. اضغط «إعادة المحاولة» من بلاغاتي بعد التحقق من الاتصال.`);
+        }
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function retryOne(id: string) {
+    await updateStatus(id, 'pending');
+    await refreshQueue();
+    await syncNow(id);
   }
 
   const modeClass = useMemo(() => {
@@ -106,15 +160,30 @@ export default function App() {
     }
   }
 
-  async function useGps() {
+  function applyPickedLocation(loc: { lat: number; lng: number; boundary: BoundaryCheck }) {
+    setPicked({ lat: loc.lat, lng: loc.lng });
+    setBoundary(loc.boundary);
+    setDraft((d) => ({
+      ...d,
+      locationMode: 'gps',
+      lat: loc.lat,
+      lng: loc.lng,
+      sectorId: loc.boundary.inScope && loc.boundary.sectorId ? loc.boundary.sectorId : d.sectorId
+    }));
+  }
+
+  function useGps() {
+    if (!navigator.onLine) { setNotice('أنت أوفلاين حاليًا؛ لا يمكن استخدام GPS. اختر القطاع يدويًا أو حدّد الموقع على الخريطة.'); return; }
     if (!navigator.geolocation) { setNotice('تحديد الموقع غير متاح على هذا الجهاز. اختر القطاع يدويًا.'); return; }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setDraft((d) => ({ ...d, locationMode: 'gps', lat: Number(pos.coords.latitude.toFixed(5)), lng: Number(pos.coords.longitude.toFixed(5)) }));
-        setNotice('تم تحديد الموقع تقريبًا. تأكد من اختيار القطاع الصحيح.');
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        applyPickedLocation({ lat, lng, boundary: classifyBoundary(lng, lat) });
+        setNotice('تم تحديد الموقع تقريبًا. راجع تنبيه النطاق الحدودي واختر القطاع الصحيح.');
       },
-      () => setNotice('لم نقدر نحدد الموقع. لا مشكلة: اختر القطاع والشارع/العلامة يدويًا.'),
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300000 }
+      () => setNotice('لم نقدر نحدد الموقع (ربما رُفض الإذن). اختر القطاع والشارع/العلامة يدويًا أو استخدم دبوس الخريطة.'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
   }
 
@@ -131,6 +200,7 @@ export default function App() {
       setStep(3);
       setNotice('تم حفظ البلاغ على جهازك. سيُرسل تلقائيًا عند توفر اتصال (أو راجع الأرقام للاتصال المباشر).');
       speak('تم حفظ البلاغ على جهازك.');
+      void syncNow(saved.id);
     } catch {
       setNotice('حدث خطأ أثناء الحفظ المحلي. جرّب مرة أخرى.');
     } finally {
@@ -154,8 +224,8 @@ export default function App() {
             <span className="dot" aria-hidden="true" />
             {online ? 'متصل بالإنترنت' : 'أوفلاين — الحفظ شغال'}
           </span>
-          <button className="btn btn-ghost" onClick={() => go('status')} aria-label="عرض البلاغات المحفوظة على الجهاز">
-            المحفوظ ({queue.length})
+          <button className="btn btn-ghost" onClick={() => go('status')} aria-label="عرض بلاغاتي المحفوظة على الجهاز">
+            بلاغاتي ({queue.length})
           </button>
         </div>
       </header>
@@ -172,7 +242,7 @@ export default function App() {
       <main id="main" className="container" tabIndex={-1}>
         {config.demoMode && (
           <div className="notice" role="status">
-            وضع تجريبي (Demo): لم يتم ضبط إعدادات Supabase بعد. يعمل الحفظ المحلي والأدلة بدون اتصال، ولن يتم إرسال البلاغات للسحابة حتى إعداد المتغيرات.
+            وضع تجريبي (Demo): لم يتم ضبط إعدادات Supabase بعد. يعمل الحفظ المحلي والخرائط والأدلة بدون اتصال، ولن يتم إرسال البلاغات للسحابة حتى إعداد المتغيرات.
           </div>
         )}
         {notice && <div className="notice" role="status" aria-live="polite">{notice}</div>}
@@ -186,7 +256,7 @@ export default function App() {
           <section aria-label="الرئيسية">
             <div className="hero">
               <h1>بلّغ عن مشكلة في دار السلام</h1>
-              <p className="lead">3 خطوات بسيطة. يعمل بدون إنترنت. بياناتك محفوظة والخصوصية أولًا.</p>
+              <p className="lead">3 خطوات بسيطة. خريطة فعلية وحفظ بدون إنترنت. بياناتك محفوظة والخصوصية أولًا.</p>
             </div>
 
             <div className="grid-2" aria-label="اختيار نوع المشكلة">
@@ -211,8 +281,13 @@ export default function App() {
 
             <div className="quick-links">
               <button className="btn btn-secondary" onClick={() => go('directory')}>📞 دليل الجهات والأرقام</button>
-              <button className="btn btn-secondary" onClick={() => go('map')}>🗺️ قطاعات دار السلام</button>
-              <button className="btn btn-secondary" onClick={() => go('status')}>📥 البلاغات المحفوظة</button>
+              <button className="btn btn-secondary" onClick={() => go('map')}>🗺️ خريطة دار السلام الفعلية</button>
+              <button className="btn btn-secondary" onClick={() => go('status')}>📥 بلاغاتي</button>
+            </div>
+
+            <div className="upcoming-row" aria-label="ميزات قيد التطوير">
+              <span className="soon-badge">قريبًا</span> بوت تليجرام للإبلاغ
+              <span className="soon-badge">قريبًا</span> التعرف الصوتي المحلي (whisper.cpp)
             </div>
 
             <p className="privacy-note"><strong>خصوصيتك:</strong> لا نطلب اسمك أو رقمك. الموقع اختياري. الصور تُنظّف من بيانات EXIF على جهازك قبل الحفظ.</p>
@@ -278,9 +353,17 @@ export default function App() {
                   {SECTORS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
 
+                <label className="field-label">حدّد الموقع على الخريطة (انقر أو اسحب الدبوس)</label>
+                <DarElSalamMap
+                  picked={picked}
+                  onPick={applyPickedLocation}
+                  onGpsMessage={setNotice}
+                  height={380}
+                />
+
                 <div className="row">
-                  <button className="btn btn-secondary" onClick={() => void useGps()} aria-label="استخدم موقعي الحالي">📍 استخدم موقعي</button>
-                  <span className="muted">{draft.lat ? `تم التقاط موقع تقريبي (${draft.lat}, ${draft.lng})` : 'أو اختر يدويًا بدون GPS'}</span>
+                  <button className="btn btn-secondary" onClick={useGps} aria-label="استخدم موقعي الحالي">📍 استخدم موقعي (GPS)</button>
+                  <span className="muted">{draft.lat ? `الإحداثيات المختارة (${draft.lat}, ${draft.lng})` : 'أو اختر يدويًا بدون GPS'}</span>
                 </div>
 
                 <label className="field-label" htmlFor="landmark">علامة قريبة / اسم شارع (اختياري)</label>
@@ -294,7 +377,7 @@ export default function App() {
                 <div className="row between">
                   <button className="btn btn-ghost" onClick={() => setStep(1)}>السابق</button>
                   <button className="btn btn-primary" onClick={() => void submit()} disabled={saving || !draft.category || !draft.sectorId}>
-                    {saving ? 'جارٍ الحفظ...' : 'حفظ البلاغ على الجهاز'}
+                    {saving ? 'جارٍ الحفظ...' : 'حفظ وإرسال البلاغ'}
                   </button>
                 </div>
               </div>
@@ -304,7 +387,7 @@ export default function App() {
               <div className="panel success-panel" role="status">
                 <div className="success-icon" aria-hidden="true">✅</div>
                 <h2>تم الحفظ في طابور الإرسال</h2>
-                <p>البلاغ محفوظ محليًا على جهازك (IndexedDB Outbox). عندما يرجع الإنترنت سيتم إرساله تلقائيًا.</p>
+                <p>البلاغ محفوظ محليًا على جهازك (IndexedDB Outbox). عندما يرجع الإنترنت سيتم إرساله تلقائيًا عبر Supabase REST API.</p>
                 <ul className="checklist">
                   <li>لا يوجد اسم أو رقم قومي مطلوب.</li>
                   <li>{queue[0]?.exifStripped ? 'تم إزالة بيانات EXIF من الصورة.' : 'لم يتم رفع صورة أو لا توجد بيانات موقع مدمجة.'}</li>
@@ -312,7 +395,7 @@ export default function App() {
                 </ul>
                 <div className="row">
                   <button className="btn btn-primary" onClick={() => go('home')}>العودة للرئيسية</button>
-                  <button className="btn btn-secondary" onClick={() => go('status')}>عرض البلاغات المحفوظة</button>
+                  <button className="btn btn-secondary" onClick={() => go('status')}>عرض بلاغاتي</button>
                 </div>
               </div>
             )}
@@ -328,6 +411,7 @@ export default function App() {
             <div className="danger-panel">
               <h2>لو في خطر دلوقتي: اتصل الأول</h2>
               <p>لو ريحة غاز أو سلك كهرباء مكشوف أو مياه على كهرباء: <strong>ابعد عن المكان واتصل فورًا.</strong> لا تستخدم الكبريت/الولاعة/مفتاح الكهرباء في حالة ريحة غاز.</p>
+              <button className="btn btn-secondary" onClick={() => speak('لو في خطر دلوقتي: ابعد عن المكان واتصل فورا. غاز 129، كهرباء 121، مياه 125، صرف 175.')}>🔊 قراءة إرشادات السلامة</button>
             </div>
             <div className="contacts-list">
               {EMERGENCY.map((c) => (
@@ -347,6 +431,20 @@ export default function App() {
                 <li><strong>كهرباء:</strong> لا تلمس سلك/مياه، افصل من القاطع لو آمن، اتصل 121.</li>
                 <li><strong>صرف/مياه:</strong> ابتعد عن غرف الكهرباء/البيارات، اتصل 175 أو 125.</li>
               </ul>
+            </div>
+            <div className="panel">
+              <h2>أرقام التصعيد والحي</h2>
+              <div className="contacts-list">
+                {ESCALATION.map((c) => (
+                  <a key={c.id} className="contact-card" href={`tel:${c.phone}`} aria-label={`اتصال بـ ${c.name} رقم ${c.phone}`}>
+                    <div>
+                      <div className="contact-name">{c.name}</div>
+                      <div className="contact-note">{c.note}</div>
+                    </div>
+                    <div className="contact-phone" dir="ltr">{c.phone}</div>
+                  </a>
+                ))}
+              </div>
             </div>
           </section>
         )}
@@ -374,13 +472,26 @@ export default function App() {
         )}
 
         {view === 'map' && (
-          <section aria-label="خريطة وقطاعات دار السلام">
+          <section aria-label="خريطة دار السلام الفعلية">
             <div className="section-head">
               <button className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
-              <h1>قطاعات دار السلام (ملخص)</h1>
+              <h1>خريطة دار السلام الفعلية</h1>
             </div>
             <div className="panel">
-              <p className="muted">خريطة تفصيلية مجمّعة (PMTiles/H3) تُنتج يوميًا عبر pipeline. هنا ملخص القطاعات الرسمية والنطاق لمنع الالتباس.</p>
+              <p className="muted">خريطة MapLibre GL ببلاطات OpenStreetMap الحية. المضلعات والمحاور تقريبية للاسترشاد، والنقاط المجمّعة تُقرأ يوميًا من Supabase Storage بخصوصية k-anonymity ≥ 3. انقر أو اسحب الدبوس لفحص التبعية الحدودية.</p>
+              <DarElSalamMap
+                picked={picked}
+                onPick={applyPickedLocation}
+                onGpsMessage={setNotice}
+                height={500}
+              />
+              <div className="row">
+                <button className="btn btn-primary" onClick={() => go('report')}>تسجيل بلاغ بهذا الموقع</button>
+                <button className="btn btn-secondary" onClick={() => speak(boundary ? boundary.warning || boundary.message : 'خريطة دار السلام. انقر على الخريطة لفحص الموقع الحدودي.')}>🔊 اقرأ تنبيه النطاق</button>
+              </div>
+            </div>
+            <div className="panel">
+              <h2>القطاعات الرسمية الأربعة</h2>
               <div className="sectors">
                 {SECTORS.map((s) => (
                   <div key={s.id} className="sector-card">
@@ -399,44 +510,56 @@ export default function App() {
               </ul>
             </div>
             <div className="panel">
-              <h2>المحاور المرجعية</h2>
+              <h2>المحاور المرجعية الخمسة</h2>
               <p>كورنيش النيل — الطريق البطيء — الطريق الدائري — شارع مصر حلوان الزراعي — طريق الفيوم.</p>
             </div>
           </section>
         )}
 
         {view === 'status' && (
-          <section aria-label="البلاغات المحفوظة">
+          <section aria-label="بلاغاتي">
             <div className="section-head">
               <button className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
-              <h1>البلاغات المحفوظة على جهازك</h1>
+              <h1>بلاغاتي (البلاغات المحفوظة على جهازك)</h1>
             </div>
-            <p className="muted">هذه القائمة محلية (Outbox). لا تُعرض للعامة. حالة "معلّق" تعني بانتظار اتصال للإرسال.</p>
+            <p className="muted">هذه القائمة محلية (Outbox). لا تُعرض للعامة. عند توفر الاتصال تُرسل البلاغات تلقائيًا إلى Supabase عبر المفتاح العام مع RLS.</p>
+            <div className="row">
+              <button className="btn btn-secondary" onClick={() => void refreshQueue()}>تحديث</button>
+              <button className="btn btn-primary" onClick={() => void syncNow()} disabled={syncing || !online}>
+                {syncing ? 'جارٍ المزامنة...' : 'مزامنة الآن'}
+              </button>
+              <button className="btn btn-secondary" onClick={() => go('report')}>بلاغ جديد</button>
+            </div>
             {queue.length === 0 ? <div className="panel">لا يوجد بلاغات محفوظة بعد.</div> : (
               <div className="queue-list">
                 {queue.map((r) => (
                   <article key={r.id} className="queue-item">
                     <div className="queue-top">
                       <strong>{categoryLabel(r.category)}</strong>
-                      <span className={`badge ${r.status === 'pending' ? 'pending' : 'synced'}`}>{r.status === 'pending' ? 'معلّق (محفوظ محليًا)' : 'تمت المزامنة'}</span>
+                      <span className={`badge ${r.status === 'synced' ? 'synced' : r.status === 'failed' ? 'failed' : r.status === 'sending' ? 'sending' : 'pending'}`}>
+                        {statusLabel(r.status)}
+                      </span>
                     </div>
-                    <div className="muted">{SECTORS.find(s => s.id === r.sectorId)?.name || 'قطاع غير محدد'}</div>
+                    <div className="muted">{SECTORS.find(s => s.id === r.sectorId)?.name || 'قطاع غير محدد'}{r.lat ? ` · (${r.lat}, ${r.lng})` : ''}</div>
                     <div>{r.description || <span className="muted">(بدون وصف مكتوب)</span>}</div>
+                    {r.syncError && <div className="sync-error">تفاصيل الخطأ: {r.syncError}</div>}
                     <div className="queue-meta" dir="ltr">{new Date(r.createdAt).toLocaleString('ar-EG')} · {r.id.slice(0, 8)}</div>
+                    {r.status !== 'synced' && (
+                      <div className="row">
+                        <button className="btn btn-secondary" onClick={() => void retryOne(r.id)} disabled={syncing || !online}>إعادة المحاولة</button>
+                      </div>
+                    )}
                   </article>
                 ))}
               </div>
             )}
-            <div className="row">
-              <button className="btn btn-secondary" onClick={() => void refreshQueue()}>تحديث</button>
-              <button className="btn btn-primary" onClick={() => go('report')}>بلاغ جديد</button>
-            </div>
           </section>
         )}
       </main>
 
       <footer className="footer">
-        <p>عين الشارع — حي دار السلام. يعمل أوفلاين. لا يطلب بيانات شخصية. للأرقام الرسمية: 121 / 125 / 175 / 129 / 16528.</p>
+        <p>عين الشارع — حي دار السلام. يعمل أوفلاين. لا يطلب بيانات شخصية. للأرقام الرسمية: 121 / 125 / 175 / 129 / 16528 / 0225272350.</p>
+        <p className="muted small">الخرائط: © OpenStreetMap contributors (MapLibre GL, BSD-3-Clause)</p>
       </footer>
     </div>
   );

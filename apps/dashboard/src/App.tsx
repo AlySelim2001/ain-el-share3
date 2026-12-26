@@ -1,26 +1,254 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ARTISAN_CONTRIBS, CRISIS, DEMO_REPORTS, PRIORITY_LABELS, SERVICE_LABELS, SECTORS, STATUS_LABELS } from './data';
 import { config } from './config';
-import { fetchMapsManifest } from './maps';
+import DashboardMap, { type MapPoint } from './DashboardMap';
 import type { Priority, Service, Status } from './data';
+
+type ReportRow = {
+  id: string;
+  sector: string;
+  service: Service;
+  status: Status;
+  priority: Priority;
+  reports: number;
+  reporters: number;
+  street: string;
+  openHours: number;
+  slaHours: number;
+  stress: number;
+};
+
+type DataSource = 'demo' | 'live' | 'live-empty' | 'fallback';
+
+type StreetSummaryRow = {
+  tenant_id?: string;
+  street_id?: string | null;
+  h3_r9_cell?: string | null;
+  category?: string | null;
+  status?: string | null;
+  report_count?: number | string | null;
+  avg_age_hours?: number | string | null;
+  max_safety_risk?: number | string | null;
+  sector_code?: string | null;
+};
+
+type StressRow = {
+  tenant_id?: string;
+  district_id?: string | null;
+  street_group_id?: string | null;
+  month_bucket?: string | null;
+  cssi?: number | string | null;
+  priority_level?: string | null;
+  month?: string | null;
+};
+
+const SECTOR_IDS = new Set<string>(SECTORS.map((s) => s.id));
+
+function asNumber(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function normalizeService(v: unknown): Service {
+  const s = String(v || '').toLowerCase();
+  if (s === 'electricity' || s === 'water' || s === 'gas' || s === 'sewage' || s === 'infra') return s;
+  // legacy/other buckets map to infra for display
+  if (s === 'roads' || s === 'lighting' || s === 'waste' || s === 'environment') return 'infra';
+  return 'infra';
+}
+
+function normalizeStatus(v: unknown): Status {
+  const s = String(v || '').toLowerCase();
+  if (s === 'new' || s === 'submitted' || s === 'needs_boundary_review') return 'new';
+  if (s === 'in_progress' || s === 'routed' || s === 'expert_triaged' || s === 'assigned') return 'in_progress';
+  if (s === 'resolved' || s === 'resolved_pending_confirm' || s === 'closed') return 'resolved';
+  if (s === 'escalated' || s === 'rejected') return 'escalated';
+  return 'new';
+}
+
+function normalizePriority(v: unknown, stress: number, safety: number): Priority {
+  const p = String(v || '').toLowerCase();
+  if (p === 'urgent' || p === 'high' || p === 'critical') return 'urgent';
+  if (p === 'medium' || p === 'moderate') return 'medium';
+  if (p === 'low') return 'low';
+  if (safety >= 4 || stress >= 70) return 'urgent';
+  if (stress >= 40) return 'medium';
+  return 'low';
+}
+
+function sectorFromId(id: string | null | undefined): string {
+  const raw = String(id || '').trim();
+  if (SECTOR_IDS.has(raw)) return raw;
+  // common fallbacks from aggregated ids
+  const lower = raw.toLowerCase();
+  if (lower.includes('north') || lower.includes('شمال')) return 'malaa_north';
+  if (lower.includes('south') || lower.includes('جنوب')) return 'malaa_south';
+  if (lower.includes('gez') || lower.includes('جزيرة')) return 'geziret_dar_el_salam';
+  if (lower.includes('hadayek') || lower.includes('حدائق')) return 'hadayek_el_maadi_dar_el_salam';
+  // stable fallback: distribute unknown to a known sector bucket rather than dropping
+  return 'malaa_north';
+}
+
+function sectorLabel(id: string): string {
+  return SECTORS.find((s) => s.id === id)?.name || id;
+}
+
+function shortGroupLabel(streetId: string | null | undefined, h3: string | null | undefined, sectorId: string): string {
+  const s = String(streetId || '').trim();
+  if (s && !/^[0-9a-f-]{20,}$/i.test(s)) return s;
+  const h = String(h3 || '').trim();
+  if (h) return `مجموعة ${sectorLabel(sectorId)} — خلية ${h.slice(-5)}`;
+  return `مجموعة ${sectorLabel(sectorId)}`;
+}
+
+async function fetchView<T>(view: string): Promise<T[] | null> {
+  if (!config.supabaseUrl || !config.supabaseAnonKey) return null;
+  const url = `${config.supabaseUrl}/rest/v1/${view}?select=*`;
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: {
+        apikey: config.supabaseAnonKey,
+        Authorization: `Bearer ${config.supabaseAnonKey}`,
+        Accept: 'application/json'
+      }
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return Array.isArray(data) ? (data as T[]) : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function buildRowsFromLive(summary: StreetSummaryRow[] | null, stress: StressRow[] | null): ReportRow[] {
+  const stressByGroup = new Map<string, StressRow>();
+  for (const row of stress || []) {
+    const key = String(row.street_group_id || '');
+    if (!key) continue;
+    const prev = stressByGroup.get(key);
+    // keep latest month bucket
+    if (!prev || String(row.month_bucket || row.month || '') > String(prev.month_bucket || prev.month || '')) {
+      stressByGroup.set(key, row);
+    }
+  }
+
+  const rows: ReportRow[] = [];
+  for (const [idx, r] of (summary || []).entries()) {
+    const sector = sectorFromId(r.sector_code || r.street_id || r.h3_r9_cell);
+    const reports = Math.max(0, Math.round(asNumber(r.report_count, 0)));
+    if (reports < 3) continue; // enforce k-anonymity on client display too
+    const groupKey = String(r.street_id || r.h3_r9_cell || `${sector}-${idx}`);
+    const stressRow = stressByGroup.get(groupKey) || stressByGroup.get(String(r.h3_r9_cell || ''));
+    const stress = Math.max(0, Math.min(100, Math.round(asNumber(stressRow?.cssi, 0))));
+    const safety = Math.max(1, Math.min(5, Math.round(asNumber(r.max_safety_risk, 2))));
+    const avgAge = Math.max(0, asNumber(r.avg_age_hours, 0));
+    // SLA baseline by service category (display-only; real SLA lives in DB)
+    const service = normalizeService(r.category);
+    const slaHours = service === 'gas' ? 4 : 24;
+    rows.push({
+      id: `live-${idx}-${groupKey}`,
+      sector,
+      service,
+      status: normalizeStatus(r.status),
+      priority: normalizePriority(stressRow?.priority_level, stress, safety),
+      reports,
+      reporters: Math.max(3, reports), // exact reporter count not exposed by public view; >=3 guaranteed
+      street: shortGroupLabel(r.street_id, r.h3_r9_cell, sector),
+      openHours: Math.round(avgAge),
+      slaHours,
+      stress
+    });
+  }
+  return rows;
+}
+
+function toMapPoints(rows: ReportRow[]): MapPoint[] {
+  // One circle per sector+service+priority group to keep the map readable.
+  const grouped = new Map<string, ReportRow[]>();
+  for (const r of rows) {
+    const key = `${r.sector}|${r.service}|${r.priority}`;
+    const arr = grouped.get(key) || [];
+    arr.push(r);
+    grouped.set(key, arr);
+  }
+  const points: MapPoint[] = [];
+  for (const [key, arr] of grouped) {
+    const [sectorId, service, priority] = key.split('|') as [string, Service, Priority];
+    const reports = arr.reduce((a, b) => a + b.reports, 0);
+    const stress = Math.round(arr.reduce((a, b) => a + b.stress, 0) / arr.length);
+    const top = [...arr].sort((a, b) => b.stress - a.stress)[0];
+    points.push({
+      id: key,
+      sectorId,
+      label: `${SERVICE_LABELS[service]} — ${top?.street || sectorLabel(sectorId)}`,
+      priority,
+      stress,
+      reports
+    });
+  }
+  return points.sort((a, b) => b.stress - a.stress);
+}
 
 export default function App() {
   const [sector, setSector] = useState<string>('all');
   const [service, setService] = useState<string>('all');
   const [status, setStatus] = useState<string>('all');
   const [priority, setPriority] = useState<string>('all');
-  const [mapsKMin, setMapsKMin] = useState<number | null>(null);
+
+  const [rows, setRows] = useState<ReportRow[]>(DEMO_REPORTS as ReportRow[]);
+  const [source, setSource] = useState<DataSource>(config.demoMode ? 'demo' : 'live');
+  const [loading, setLoading] = useState<boolean>(!config.demoMode);
+  const [lastUpdated, setLastUpdated] = useState<string>('');
 
   useEffect(() => {
-    void fetchMapsManifest().then((m) => { if (m) setMapsKMin(m.k_anonymity ?? 3); });
+    let cancelled = false;
+    async function load() {
+      if (config.demoMode) {
+        setRows(DEMO_REPORTS as ReportRow[]);
+        setSource('demo');
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      const [summary, stress] = await Promise.all([
+        fetchView<StreetSummaryRow>('v_street_service_summary'),
+        fetchView<StressRow>('v_street_stress_index')
+      ]);
+      if (cancelled) return;
+
+      const hasLiveSignal = summary !== null || stress !== null;
+      const liveRows = buildRowsFromLive(summary, stress);
+      if (hasLiveSignal && liveRows.length > 0) {
+        setRows(liveRows);
+        setSource('live');
+        setLastUpdated(new Date().toLocaleString('ar-EG'));
+      } else if (hasLiveSignal && liveRows.length === 0) {
+        // Connected to Supabase but no public aggregated rows (or below k threshold) yet.
+        setRows([]);
+        setSource('live-empty');
+        setLastUpdated(new Date().toLocaleString('ar-EG'));
+      } else {
+        // Config exists but views couldn't be read (missing deploy/RLS/network) -> honest fallback.
+        setRows(DEMO_REPORTS as ReportRow[]);
+        setSource('fallback');
+      }
+      setLoading(false);
+    }
+    void load();
+    return () => { cancelled = true; };
   }, []);
 
-  const filtered = useMemo(() => DEMO_REPORTS.filter((r) =>
+  const filtered = useMemo(() => rows.filter((r) =>
     (sector === 'all' || r.sector === sector) &&
     (service === 'all' || r.service === service) &&
     (status === 'all' || r.status === status) &&
     (priority === 'all' || r.priority === priority)
-  ), [sector, service, status, priority]);
+  ), [rows, sector, service, status, priority]);
 
   const kpis = useMemo(() => {
     const total = filtered.reduce((a, b) => a + b.reports, 0);
@@ -34,21 +262,47 @@ export default function App() {
   }, [filtered]);
 
   const streetRanking = useMemo(() => [...filtered].sort((a, b) => b.stress - a.stress || b.reports - a.reports), [filtered]);
+  const mapPoints = useMemo(() => toMapPoints(filtered), [filtered]);
 
   function exportCsv() {
     const header = ['الشارع/المجموعة','القطاع','الخدمة','الأولوية','الحالة','بلاغات مجمعة','مبلّغون مستقلون','ساعات مفتوحة','SLA ساعة','مؤشر العبء'];
-    const rows = filtered.map(r => [
-      r.street, SECTORS.find(s=>s.id===r.sector)?.name || r.sector, SERVICE_LABELS[r.service], PRIORITY_LABELS[r.priority], STATUS_LABELS[r.status],
-      r.reports, r.reporters, r.openHours, r.slaHours, r.stress
+    const rowsOut = filtered.map(r => [
+      r.street,
+      SECTORS.find(s=>s.id===r.sector)?.name || r.sector,
+      SERVICE_LABELS[r.service],
+      PRIORITY_LABELS[r.priority],
+      STATUS_LABELS[r.status],
+      r.reports,
+      r.reporters,
+      r.openHours,
+      r.slaHours,
+      r.stress
     ]);
-    const csv = [header, ...rows].map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
-    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const csv = [header, ...rowsOut].map(row => row.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+    // UTF-8 BOM so Excel/Arabic opens columns correctly.
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `dar-el-salam-weekly-report-${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = `dar-el-salam-report-${new Date().toISOString().slice(0,10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
+
+  const sourceBadge = source === 'live'
+    ? { cls: 'live', text: 'بيانات حية (Supabase)' }
+    : source === 'live-empty'
+      ? { cls: 'live', text: 'متصل بـ Supabase (لا توجد بيانات مجمعة بعد)' }
+      : source === 'fallback'
+        ? { cls: 'demo', text: 'تعذر قراءة البيانات الحية — عرض تجريبي مؤقت' }
+        : { cls: 'demo', text: 'بيانات تجريبية (Demo)' };
+
+  const sourceDetail = source === 'live'
+    ? `مصدر: v_street_service_summary + v_street_stress_index (قراءة عامة anon/RLS). آخر تحديث: ${lastUpdated || '—'}.`
+    : source === 'live-empty'
+      ? `متصل بـ Supabase لكن لا توجد صفوف مجمّعة مستوفية k-anonymity ≥ 3 بعد. آخر فحص: ${lastUpdated || '—'}.`
+      : source === 'fallback'
+        ? 'تم ضبط Supabase لكن تعذر قراءة العروض العامة الآن (تحقق من النشر/الصلاحيات). تُعرض بيانات تجريبية مؤقتًا.'
+        : 'لم يتم ضبط متغيرات Supabase العامة؛ تُعرض بيانات تجريبية مجمّعة فقط.';
 
   return (
     <div className="app">
@@ -56,7 +310,7 @@ export default function App() {
         <div>
           <div className="eyebrow">عين الشارع — لوحة القرار</div>
           <h1>متابعة خدمات دار السلام</h1>
-          <p className="sub">تقرير مجمّع للقطاعات الأربعة (عرض تجريبي Demo). لا بيانات شخصية للمبلّغين. k-anonymity ≥ 3.</p>
+          <p className="sub">تقرير مجمّع للقطاعات الأربعة. لا بيانات شخصية للمبلّغين. k-anonymity ≥ 3.</p>
         </div>
         <div className="header-actions">
           <button className="btn" onClick={exportCsv} aria-label="تصدير التقرير CSV">⬇ تصدير CSV</button>
@@ -85,8 +339,11 @@ export default function App() {
         )}
 
         <section aria-label="مؤشرات الأداء">
-          <div className="section-title"><h2>مؤشرات الأداء (KPIs)</h2><span className="pill-demo">{config.demoMode ? 'وضع Demo (بدون اتصال Supabase)' : 'متصل (إعدادات عامة)'} — بيانات مجمّعة · {mapsKMin !== null ? `الخريطة العامة متاحة (k ≥ ${mapsKMin})` : 'الخريطة العامة غير متاحة (fallback)'}</span></div>
-          {config.demoMode && <p className="muted small">لم يتم ضبط متغيرات Supabase العامة بعد؛ تُعرض بيانات تجريبية مجمّعة فقط (لا بيانات شخصية).</p>}
+          <div className="section-title">
+            <h2>مؤشرات الأداء (KPIs)</h2>
+            <span className={`source-badge ${sourceBadge.cls}`} aria-label="حالة مصدر البيانات">{sourceBadge.text}</span>
+          </div>
+          <p className="muted small">{sourceDetail} {loading ? 'جارٍ التحميل…' : ''}</p>
           <div className="kpis">
             <div className="kpi"><div className="kpi-n">{kpis.total}</div><div className="kpi-l">إجمالي البلاغات المجمّعة</div></div>
             <div className="kpi"><div className="kpi-n">{kpis.avgResp} س</div><div className="kpi-l">متوسط زمن ضمن SLA (مفتوحة)</div></div>
@@ -94,6 +351,14 @@ export default function App() {
             <div className="kpi"><div className="kpi-n">{kpis.avgStress}</div><div className="kpi-l">متوسط مؤشر العبء (CSSI)</div></div>
             <div className="kpi urgent"><div className="kpi-n">{kpis.urgent}</div><div className="kpi-l">بلاغات عاجلة مجمّعة</div></div>
           </div>
+        </section>
+
+        <section className="panel" aria-label="خريطة الأولوية">
+          <div className="section-title">
+            <h2>خريطة دار السلام — دوائر الأولوية المجمّعة</h2>
+            <span className="muted small">OpenStreetMap + MapLibre GL · بدون نقاط فردية</span>
+          </div>
+          <DashboardMap points={mapPoints} sourceLabel={source === 'live' ? 'بيانات حية مجمّعة (Supabase)' : (source === 'live-empty' ? 'Supabase (لا بيانات مجمعة بعد)' : 'بيانات تجريبية')} />
         </section>
 
         <section className="panel" aria-label="الفلاتر">
@@ -121,12 +386,12 @@ export default function App() {
                     <td><span className={`pill p-${r.priority}`}>{PRIORITY_LABELS[r.priority]}</span></td>
                     <td>{STATUS_LABELS[r.status]}</td>
                     <td>{r.reports}</td>
-                    <td>{r.reporters} (≥3)</td>
+                    <td>{r.reporters >= 3 ? `${r.reporters} (≥3)` : '< 3 (مخفي)'}</td>
                     <td>{r.openHours}س / {r.slaHours}س</td>
                     <td><span className={`stress ${r.stress>=70?'high':r.stress>=40?'med':'low'}`}>{r.stress}</span></td>
                   </tr>
                 ))}
-                {streetRanking.length===0 && <tr><td colSpan={9} className="empty">لا توجد صفوف مطابقة (أو بيانات أقل من حد الخصوصية).</td></tr>}
+                {streetRanking.length===0 && <tr><td colSpan={9} className="empty">{loading ? 'جارٍ تحميل البيانات…' : 'لا توجد صفوف مطابقة (أو بيانات أقل من حد الخصوصية k≥3).'}</td></tr>}
               </tbody>
             </table>
           </div>
@@ -150,7 +415,7 @@ export default function App() {
 
       <footer className="footer">
         <div>حي دار السلام — المنطقة الجنوبية، القاهرة. التقرير للمتابعة التشغيلية داخل النطاق فقط.</div>
-        <div className="muted small">الخصوصية: لا PII، لا مواقع منازل، تجميع k-anonymity ≥ 3. بيانات الشاشة تجريبية (Demo) لأغراض العرض.</div>
+        <div className="muted small">الخصوصية: لا PII، لا مواقع منازل، تجميع k-anonymity ≥ 3. مصدر البيانات موضّح بالأعلى (حي/تجريبي/تعذر اتصال).</div>
       </footer>
     </div>
   );
