@@ -1,0 +1,39 @@
+name: ain_el_share3_mobile
+description: "عين الشارع — تطبيق Flutter لخدمة سكان دار السلام (أوفلاين-أول، خصوصية افتراضيًا)."
+publish_to: "none"
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8        # MIT
+  uuid: ^4.5.1                    # MIT
+  path_provider: ^2.1.5           # BSD-3-Clause
+  path: ^1.9.0                    # BSD-3-Clause
+  sqflite: ^2.4.1                 # BSD-2-Clause
+  sqlcipher_flutter_libs: ^0.6.4  # MIT (SQLCipher FFI libs bundle)
+  flutter_secure_storage: ^9.2.2  # BSD-3-Clause
+  connectivity_plus: ^6.1.0        # BSD-3-Clause
+  geolocator: ^13.0.2             # MIT
+  image_picker: ^1.1.2            # Apache-2.0
+  image: ^4.3.0                   # MIT (EXIF strip/resize offline)
+  flutter_map: ^7.0.2             # BSD-3-Clause
+  latlong2: ^0.9.1                # Apache-2.0
+  url_launcher: ^6.3.1            # BSD-3-Clause
+  http: ^1.2.2                    # BSD-3-Clause
+  crypto: ^3.0.6                  # BSD-3-Clause
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0           # BSD-3-Clause
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/config/
