@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONTACTS, OUT_OF_SCOPE, SECTORS } from './data';
+import { config } from './config';
 import { listReports, saveReport } from './outbox';
 import { stripExifToDataUrl } from './exif';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
@@ -166,6 +167,11 @@ export default function App() {
       </div>
 
       <main id="main" className="container" tabIndex={-1}>
+        {config.demoMode && (
+          <div className="notice" role="status">
+            وضع تجريبي (Demo): لم يتم ضبط إعدادات Supabase بعد. يعمل الحفظ المحلي والأدلة بدون اتصال، ولن يتم إرسال البلاغات للسحابة حتى إعداد المتغيرات.
+          </div>
+        )}
         {notice && <div className="notice" role="status" aria-live="polite">{notice}</div>}
 
         {view === 'home' && (

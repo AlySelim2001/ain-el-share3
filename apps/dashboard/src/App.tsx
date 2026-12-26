@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ARTISAN_CONTRIBS, CRISIS, DEMO_REPORTS, PRIORITY_LABELS, SERVICE_LABELS, SECTORS, STATUS_LABELS } from './data';
+import { config } from './config';
 import type { Priority, Service, Status } from './data';
 
 export default function App() {
@@ -78,7 +79,8 @@ export default function App() {
         )}
 
         <section aria-label="مؤشرات الأداء">
-          <div className="section-title"><h2>مؤشرات الأداء (KPIs)</h2><span className="pill-demo">بيانات Demo مجمّعة</span></div>
+          <div className="section-title"><h2>مؤشرات الأداء (KPIs)</h2><span className="pill-demo">{config.demoMode ? 'وضع Demo (بدون اتصال Supabase)' : 'متصل (إعدادات عامة)'} — بيانات مجمّعة</span></div>
+          {config.demoMode && <p className="muted small">لم يتم ضبط متغيرات Supabase العامة بعد؛ تُعرض بيانات تجريبية مجمّعة فقط (لا بيانات شخصية).</p>}
           <div className="kpis">
             <div className="kpi"><div className="kpi-n">{kpis.total}</div><div className="kpi-l">إجمالي البلاغات المجمّعة</div></div>
             <div className="kpi"><div className="kpi-n">{kpis.avgResp} س</div><div className="kpi-l">متوسط زمن ضمن SLA (مفتوحة)</div></div>

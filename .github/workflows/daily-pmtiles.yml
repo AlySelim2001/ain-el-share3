@@ -1,24 +1,94 @@
-name: Daily Map Build — Dar El-Salam PMTiles (3:00 AM Cairo)
+name: Daily PMTiles (Dar El Salam)
+
 on:
   schedule:
-    - cron: "0 1 * * *" # 01:00 UTC = 03:00 AM Cairo (Winter)
+    - cron: "15 2 * * *" # daily 02:15 UTC
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Force dry-run (no R2 upload)"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-pmtiles-dar-el-salam
+  cancel-in-progress: false
 
 jobs:
-  build-daily-tiles:
+  build-and-upload:
+    name: Build privacy-safe PMTiles
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      PMTILES_KEY_PREFIX: dar-el-salam
+
     steps:
-      - name: Shallow checkout
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
 
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
 
-      - name: Run map pipeline stub
+      - name: Install minimal dependencies
         run: |
-          python3 pipelines/map_builder/build_daily_pmtiles.py
-          echo "Upload generated PMTiles delta to Cloudflare R2 via S3-compatible action."
+          python -m pip install --upgrade pip
+          pip install pyyaml boto3
+
+      - name: Detect secrets / mode
+        id: mode
+        shell: bash
+        run: |
+          missing=()
+          for v in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME; do
+            if [ -z "${!v}" ]; then missing+=("$v"); fi
+          done
+          if [ "${{ inputs.dry_run }}" = "true" ] || [ ${#missing[@]} -gt 0 ]; then
+            echo "dry_run=true" >> "$GITHUB_OUTPUT"
+            if [ ${#missing[@]} -gt 0 ]; then
+              echo "Secrets not fully configured; running safe --dry-run (no upload). Missing: ${missing[*]}"
+            else
+              echo "Manual dry-run requested."
+            fi
+          else
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+            echo "All required secrets present; will build and upload to R2."
+          fi
+
+      - name: Build PMTiles prep (dry-run)
+        if: steps.mode.outputs.dry_run == 'true'
+        env:
+          DRY_RUN: "1"
+        run: |
+          python3 pipelines/map_builder/build_daily_pmtiles.py --dry-run --out-dir pipelines/map_builder/out
+
+      - name: Build and upload PMTiles to R2
+        if: steps.mode.outputs.dry_run == 'false'
+        env:
+          UPLOAD_R2: "1"
+        run: |
+          python3 pipelines/map_builder/build_daily_pmtiles.py --upload-r2 --out-dir pipelines/map_builder/out
+
+      - name: Upload local artifacts (no secrets)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pmtiles-build-output
+          path: |
+            pipelines/map_builder/out/*.geojson
+            pipelines/map_builder/out/manifest.json
+            pipelines/map_builder/out/tippecanoe_command.txt
+          if-no-files-found: warn
+          retention-days: 7

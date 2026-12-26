@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Safe Supabase migration apply script (Dar El Salam / Ain El Share3).
+# Requires SUPABASE_DB_URL from environment (DO NOT hardcode secrets).
+# Usage:
+#   export SUPABASE_DB_URL="postgresql://..."   # from local env/CI secret manager
+#   bash backend/supabase/apply_migrations.sh
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SQL_DIR="$ROOT_DIR/backend/supabase"
+MIGRATIONS_DIR="$SQL_DIR/migrations"
+
+if [[ -z "${SUPABASE_DB_URL:-}" ]]; then
+  echo "ERROR: SUPABASE_DB_URL is not set. Export it in your environment (never commit it)." >&2
+  echo "Example: export SUPABASE_DB_URL='postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres'" >&2
+  exit 2
+fi
+
+if ! command -v psql >/dev/null 2>&1; then
+  echo "ERROR: psql is required but not installed." >&2
+  exit 2
+fi
+
+FILES=(
+  "$MIGRATIONS_DIR/0001_initial_schema.sql"
+  "$MIGRATIONS_DIR/0002_h3_audit_crisis_sla.sql"
+  "$SQL_DIR/seed_authorities_dar_el_salam.sql"
+  "$SQL_DIR/verify_deployment.sql"
+)
+
+for f in "${FILES[@]}"; do
+  if [[ ! -f "$f" ]]; then
+    echo "ERROR: required SQL file missing: $f" >&2
+    exit 2
+  fi
+done
+
+echo "== Applying Ain El Share3 SQL files (in order) =="
+for f in "${FILES[@]}"; do
+  echo "--> $(basename "$f")"
+  psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$f"
+done
+
+echo "== Done. Verification completed (verify_deployment.sql was last). =="

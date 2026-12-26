@@ -7,6 +7,11 @@ ready for Tippecanoe -> PMTiles. No secrets, no raw reporter PII, no individual 
 Usage:
   python3 pipelines/map_builder/build_daily_pmtiles.py --dry-run
   python3 pipelines/map_builder/build_daily_pmtiles.py --input data/reports_sample.json
+  python3 pipelines/map_builder/build_daily_pmtiles.py --upload-r2  # requires env secrets (never print them)
+
+Env (only names; values must come from GitHub Secrets/CI env, never committed):
+  SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (optional for future DB fetch)
+  R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME
 """
 from __future__ import annotations
 
@@ -309,12 +314,61 @@ def write_outputs(fc: dict[str, Any], out_dir: Path) -> dict[str, Path]:
     return {"geojson": geojson_path, "manifest": manifest_path, "tippecanoe": tippecanoe_cmd_path}
 
 
+def _env(name: str) -> str:
+    return (os.environ.get(name) or "").strip()
+
+
+def maybe_upload_to_r2(out_dir: Path, files: dict[str, Path]) -> dict[str, str]:
+    """Upload generated files to Cloudflare R2 (S3-compatible). Never prints secrets."""
+    required = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]
+    missing = [k for k in required if not _env(k)]
+    if missing:
+        raise RuntimeError(
+            "Missing required R2 env vars: " + ", ".join(missing) + ". "
+            "Set them via GitHub Secrets/CI env; do not commit secrets."
+        )
+
+    try:
+        import boto3  # type: ignore
+    except Exception as e:
+        raise RuntimeError("boto3 is required for --upload-r2. Install in CI (pip install boto3).") from e
+
+    account_id = _env("R2_ACCOUNT_ID")
+    endpoint = f"https://{account_id}.r2.cloudflarestorage.com"
+    bucket = _env("R2_BUCKET_NAME")
+    prefix = _env("PMTILES_KEY_PREFIX") or "dar-el-salam"
+    date_tag = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+    s3 = boto3.client(
+        "s3",
+        endpoint_url=endpoint,
+        aws_access_key_id=_env("R2_ACCESS_KEY_ID"),
+        aws_secret_access_key=_env("R2_SECRET_ACCESS_KEY"),
+        region_name="auto",
+    )
+
+    uploads: dict[str, str] = {}
+    for label, path in files.items():
+        if not path.exists():
+            continue
+        key_date = f"{prefix}/{date_tag}/{path.name}"
+        key_latest = f"{prefix}/latest/{path.name}"
+        extra = {"ContentType": "application/json"}
+        if path.suffix == ".txt":
+            extra = {"ContentType": "text/plain; charset=utf-8"}
+        s3.upload_file(str(path), bucket, key_date, ExtraArgs=extra)
+        s3.upload_file(str(path), bucket, key_latest, ExtraArgs=extra)
+        uploads[label] = f"s3://{bucket}/{key_latest}"
+    return uploads
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(DEFAULT_CONFIG))
     ap.add_argument("--input", help="JSON file with reports list (optional)")
     ap.add_argument("--out-dir", default=str(DEFAULT_OUT))
     ap.add_argument("--dry-run", action="store_true", help="Do not write files; validate config/aggregation only")
+    ap.add_argument("--upload-r2", action="store_true", help="Upload generated artifacts to Cloudflare R2 (requires R2_* env vars).")
     args = ap.parse_args()
 
     cfg = load_config(Path(args.config))
@@ -335,8 +389,10 @@ def main() -> int:
     print(f"suppressed_groups={fc['meta']['suppressed_groups']}")
     print(f"k_anonymity_min={fc['meta']['k_anonymity_min_reports']}")
     print(f"h3_resolution={fc['meta']['h3_resolution']}")
-    if args.dry_run:
-        print("dry_run=true (no files written)")
+
+    dry_run = args.dry_run or _env("DRY_RUN") == "1"
+    if dry_run:
+        print("dry_run=true (no files written, no upload)")
         print("sample_feature=" + (json.dumps(fc["features"][0], ensure_ascii=False)[:500] if fc["features"] else "{}"))
         return 0
 
@@ -344,6 +400,15 @@ def main() -> int:
     for name, p in paths.items():
         print(f"wrote_{name}={p}")
     print("tippecanoe_ready=true")
+
+    do_upload = args.upload_r2 or _env("UPLOAD_R2") == "1"
+    if do_upload:
+        uploads = maybe_upload_to_r2(Path(args.out_dir), paths)
+        print(f"r2_upload=ok files={len(uploads)}")
+        for label in uploads:
+            print(f"uploaded_{label}=true")
+    else:
+        print("r2_upload=skipped (set --upload-r2 and R2 secrets in CI to enable)")
     return 0
 
 
