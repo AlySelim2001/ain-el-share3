@@ -1,0 +1,25 @@
+name: CI — Accessibility (WCAG 2.2 AA/AAA)
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  a11y-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Shallow checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Placeholder WCAG 2.2 gate
+        run: |
+          echo "Verify apps/pwa and apps/dashboard with Playwright + @axe-core/playwright once scaffolded."
+          echo "Rules enforced: RTL, contrast >= 4.5:1, touch target >= 48x48px, aria-labels on all icons."

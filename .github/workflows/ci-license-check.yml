@@ -1,0 +1,33 @@
+name: CI — License & Repo Hygiene Check
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  hygiene-and-size-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Shallow checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Reject heavy binary assets in Git
+        run: |
+          BAD=$(find . -not -path './.git/*' \( -name '*.pmtiles' -o -name '*.mbtiles' -o -name '*.tflite' -o -name '*.onnx' -o -name '*.gguf' -o -name '*.apk' -o -name '*.aab' \))
+          if [ -n "$BAD" ]; then
+            echo "ERROR: Heavy binary files must be stored in Cloudflare R2, not Git:"
+            echo "$BAD"
+            exit 1
+          fi
+          echo "OK: Repository is clean and lightweight."
+
+      - name: Check required governance files exist
+        run: |
+          test -f .gitignore
+          test -f DEPENDENCIES_AND_LICENSES.md
+          test -f 00_context/master_rules.md
+          test -f tasks/pipeline.json
+          echo "OK: Required governance files verified."

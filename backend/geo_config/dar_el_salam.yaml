@@ -1,0 +1,65 @@
+tenant_id: cairo_dar_el_salam
+display_name_ar: "حي دار السلام — المنطقة الجنوبية، القاهرة"
+police_precinct_ar: "قسم شرطة دار السلام"
+district_office:
+  address_ar: "26 طريق مصر حلوان الزراعي"
+  phone: "0225272350"
+timezone: "Africa/Cairo"
+default_locale: "ar-EG"
+rtl: true
+
+privacy:
+  h3_resolution: 9
+  k_anonymity_min_reports: 3
+  border_buffer_meters: 25
+  strip_exif_on_device: true
+  blur_faces_and_plates_on_device: true
+
+official_sectors:
+  - id: malaa_north
+    name_ar: "الملاءة شمال شارع الفيوم"
+    authority_district: dar_el_salam
+    is_border_buffer: false
+  - id: malaa_south
+    name_ar: "الملاءة جنوب شارع الفيوم"
+    authority_district: dar_el_salam
+    is_border_buffer: false
+  - id: geziret_dar_el_salam
+    name_ar: "جزيرة دار السلام (من مصر حلوان الزراعي حتى شارع الفتح)"
+    authority_district: dar_el_salam
+    is_border_buffer: false
+  - id: hadayek_el_maadi_dar_el_salam
+    name_ar: "قطاع حدائق المعادي التابع لدار السلام فقط"
+    authority_district: dar_el_salam
+    is_border_buffer: true
+    notes_ar: "يُفصل عن قطاع المعادي جنوب خط شارع 164 / سور مترو حلوان / حسنين الدسوقي / أحمد زكي، وعن البساتين شرق المترو."
+
+neighbor_disambiguation:
+  - id: maadi_south
+    authority_district: maadi
+    reference_line_ar: "جنوب خط شارع 164 حتى سور مترو حلوان ثم شرق السكة الحديد حتى حسنين الدسوقي / أحمد زكي"
+  - id: basatin_east
+    authority_district: basatin
+    reference_streets_ar: ["شارع أحمد زكي", "شارع 77", "فايدة كامل", "البساتين العمومي", "منشية السادات", "عزبة جبريل", "العيسوية"]
+  - id: athar_el_nabi
+    authority_district: old_cairo
+    reference_area_ar: "شياخة أثر النبي (تابعة إداريًا لحي مصر القديمة)"
+
+main_axes_tuk_tuk_ban_oct_2026:
+  - "طريق كورنيش النيل"
+  - "الطريق البطيء"
+  - "الطريق الدائري"
+  - "شارع مصر حلوان الزراعي"
+  - "طريق الفيوم"
+
+hotlines:
+  electricity: "121"
+  water: "125"
+  sewage: "175"
+  gas_emergency: "129"
+  gas_billing_petrotrade: "17169"
+  gas_service_egyptgas: "19220"
+  gas_service_towngas: "19129"
+  unified_gov_complaints: "16528"
+  cairo_operations_room: ["23912136", "23907141"]
+  dar_el_salam_office: "0225272350"

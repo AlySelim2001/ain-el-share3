@@ -1,0 +1,264 @@
+{
+  "project": "ain-el-share3-dar-el-salam",
+  "version": "2027.2",
+  "shared_context": "00_context/master_rules.md",
+  "total_tasks": 25,
+  "tasks": [
+    {
+      "id": "task_01",
+      "file": "01_core_architecture_and_data/task_01_app_spec.md",
+      "mode": "architecture_spec",
+      "lang": "ar",
+      "depends_on": [],
+      "output_artifact": "outputs/01_app_specification.md"
+    },
+    {
+      "id": "task_02",
+      "file": "01_core_architecture_and_data/task_02_incentives_system.md",
+      "mode": "civic_systems_design",
+      "lang": "ar",
+      "depends_on": [
+        "task_01"
+      ],
+      "output_artifact": "outputs/02_incentives_system.md"
+    },
+    {
+      "id": "task_03",
+      "file": "01_core_architecture_and_data/task_03_db_metaprompt.md",
+      "mode": "meta_prompt",
+      "lang": "ar",
+      "depends_on": [],
+      "output_artifact": "outputs/03_db_schema_prompt.md"
+    },
+    {
+      "id": "task_04",
+      "file": "01_core_architecture_and_data/task_04_db_review.md",
+      "mode": "data_engineering_review",
+      "lang": "ar",
+      "depends_on": [
+        "task_03"
+      ],
+      "output_artifact": "outputs/04_db_review.md"
+    },
+    {
+      "id": "task_05",
+      "file": "01_core_architecture_and_data/task_05_dashboard_v1.md",
+      "mode": "analytics_dashboard",
+      "lang": "ar",
+      "depends_on": [
+        "task_01",
+        "task_02"
+      ],
+      "output_artifact": "outputs/05_dashboard_v1.md"
+    },
+    {
+      "id": "task_06",
+      "file": "01_core_architecture_and_data/task_06_dashboard_v2_2027.md",
+      "mode": "analytics_dashboard_extended",
+      "lang": "ar",
+      "depends_on": [
+        "task_05"
+      ],
+      "output_artifact": "outputs/06_dashboard_v2_2027.md"
+    },
+    {
+      "id": "task_07",
+      "file": "02_ui_maps_and_visual_assets/task_07_mobile_ui_design.md",
+      "mode": "image_generation",
+      "lang": "en",
+      "depends_on": [
+        "task_01"
+      ],
+      "output_artifact": "outputs/07_mobile_ui_design.png"
+    },
+    {
+      "id": "task_08",
+      "file": "02_ui_maps_and_visual_assets/task_08_interactive_map.md",
+      "mode": "web_app_gis",
+      "lang": "en",
+      "depends_on": [
+        "task_01",
+        "task_05"
+      ],
+      "output_artifact": "outputs/08_dar_el_salam_map.html"
+    },
+    {
+      "id": "task_09",
+      "file": "02_ui_maps_and_visual_assets/task_09_poster_pocket_card.md",
+      "mode": "image_generation",
+      "lang": "en",
+      "depends_on": [
+        "task_14",
+        "task_15"
+      ],
+      "output_artifact": "outputs/09_poster_pocket_card.png"
+    },
+    {
+      "id": "task_10",
+      "file": "02_ui_maps_and_visual_assets/task_10_instructional_icons.md",
+      "mode": "image_generation",
+      "lang": "en",
+      "depends_on": [],
+      "output_artifact": "outputs/10_instructional_icons.png"
+    },
+    {
+      "id": "task_11",
+      "file": "02_ui_maps_and_visual_assets/task_11_comic_strip.md",
+      "mode": "image_generation",
+      "lang": "en",
+      "depends_on": [
+        "task_10"
+      ],
+      "output_artifact": "outputs/11_wordless_comic_strip.png"
+    },
+    {
+      "id": "task_12",
+      "file": "03_outreach_and_artisan_content/task_12_awareness_campaign.md",
+      "mode": "community_campaign",
+      "lang": "ar",
+      "depends_on": [
+        "task_02"
+      ],
+      "output_artifact": "outputs/12_awareness_campaign_v1.md"
+    },
+    {
+      "id": "task_13",
+      "file": "03_outreach_and_artisan_content/task_13_awareness_campaign_dup.md",
+      "mode": "community_campaign_duplicate_preserved",
+      "lang": "ar",
+      "depends_on": [
+        "task_02"
+      ],
+      "output_artifact": "outputs/13_awareness_campaign_v2_preserved.md",
+      "duplicate_of": "task_12"
+    },
+    {
+      "id": "task_14",
+      "file": "03_outreach_and_artisan_content/task_14_artisan_guide.md",
+      "mode": "participatory_guide",
+      "lang": "ar",
+      "depends_on": [
+        "task_02",
+        "task_06"
+      ],
+      "output_artifact": "outputs/14_artisan_participation_guide.md"
+    },
+    {
+      "id": "task_15",
+      "file": "03_outreach_and_artisan_content/task_15_egy_copy_short.md",
+      "mode": "local_copywriting",
+      "lang": "ar",
+      "depends_on": [
+        "task_14"
+      ],
+      "output_artifact": "outputs/15_egyptian_copy_short.md"
+    },
+    {
+      "id": "task_16",
+      "file": "03_outreach_and_artisan_content/task_16_egy_copy_5words.md",
+      "mode": "micro_copywriting",
+      "lang": "ar",
+      "depends_on": [
+        "task_15"
+      ],
+      "output_artifact": "outputs/16_egyptian_copy_5words.md"
+    },
+    {
+      "id": "task_17",
+      "file": "04_participatory_and_creative_track/task_17_participatory_init.md",
+      "mode": "urban_participatory_planning",
+      "lang": "ar",
+      "depends_on": [],
+      "output_artifact": "outputs/17_participatory_initiative.md"
+    },
+    {
+      "id": "task_18",
+      "file": "04_participatory_and_creative_track/task_18_creative_track.md",
+      "mode": "creative_program_design",
+      "lang": "ar",
+      "depends_on": [
+        "task_17"
+      ],
+      "output_artifact": "outputs/18_creative_track.md"
+    },
+    {
+      "id": "task_19",
+      "file": "04_participatory_and_creative_track/task_19_analytical_framework.md",
+      "mode": "policy_evaluation_framework",
+      "lang": "ar",
+      "depends_on": [
+        "task_18"
+      ],
+      "output_artifact": "outputs/19_analytical_framework.md"
+    },
+    {
+      "id": "task_20",
+      "file": "04_participatory_and_creative_track/task_20_narrative_summary.md",
+      "mode": "policy_narrative_summary",
+      "lang": "ar",
+      "depends_on": [
+        "task_19"
+      ],
+      "output_artifact": "outputs/20_narrative_summary.md"
+    },
+    {
+      "id": "task_21",
+      "file": "04_participatory_and_creative_track/task_21_community_bulletin.md",
+      "mode": "community_bulletin",
+      "lang": "ar",
+      "depends_on": [
+        "task_20"
+      ],
+      "output_artifact": "outputs/21_community_bulletin.md"
+    },
+    {
+      "id": "task_22",
+      "file": "05_2027_enterprise_upgrades/task_22_h3_multitenant_gis.md",
+      "mode": "enterprise_gis_architecture",
+      "lang": "ar",
+      "depends_on": [
+        "task_01",
+        "task_04",
+        "task_08"
+      ],
+      "output_artifact": "outputs/22_h3_multitenant_gis.md"
+    },
+    {
+      "id": "task_23",
+      "file": "05_2027_enterprise_upgrades/task_23_edge_ai_privacy_pipeline.md",
+      "mode": "edge_ai_privacy_spec",
+      "lang": "ar",
+      "depends_on": [
+        "task_01",
+        "task_02",
+        "task_07"
+      ],
+      "output_artifact": "outputs/23_edge_ai_privacy_pipeline.md"
+    },
+    {
+      "id": "task_24",
+      "file": "05_2027_enterprise_upgrades/task_24_crisis_mode_and_sla.md",
+      "mode": "operations_and_sla_engine",
+      "lang": "ar",
+      "depends_on": [
+        "task_05",
+        "task_06",
+        "task_04"
+      ],
+      "output_artifact": "outputs/24_crisis_mode_and_sla.md"
+    },
+    {
+      "id": "task_25",
+      "file": "05_2027_enterprise_upgrades/task_25_devops_ci_and_passkeys.md",
+      "mode": "devops_security_governance",
+      "lang": "ar",
+      "depends_on": [
+        "task_01",
+        "task_04",
+        "task_22",
+        "task_23"
+      ],
+      "output_artifact": "outputs/25_devops_ci_and_passkeys.md"
+    }
+  ]
+}

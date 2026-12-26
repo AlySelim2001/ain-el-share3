@@ -1,0 +1,24 @@
+name: Daily Map Build — Dar El-Salam PMTiles (3:00 AM Cairo)
+on:
+  schedule:
+    - cron: "0 1 * * *" # 01:00 UTC = 03:00 AM Cairo (Winter)
+  workflow_dispatch:
+
+jobs:
+  build-daily-tiles:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Shallow checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run map pipeline stub
+        run: |
+          python3 pipelines/map_builder/build_daily_pmtiles.py
+          echo "Upload generated PMTiles delta to Cloudflare R2 via S3-compatible action."
