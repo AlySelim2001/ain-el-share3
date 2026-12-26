@@ -149,4 +149,29 @@ FROM districts d LEFT JOIN sectors s ON s.district_id = d.district_id
 WHERE d.slug = 'dar_el_salam'
 GROUP BY d.slug;
 
+-- 9) Crisis promotion pipeline (0003) exists and is NOT exposed to public clients
+SELECT proname FROM pg_proc WHERE proname = 'promote_crisis_candidates';
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_proc WHERE proname = 'promote_crisis_candidates') THEN
+    RAISE EXCEPTION 'promote_crisis_candidates() missing: apply 0003_crisis_promotion.sql (crisis cards would stay empty forever).';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon')
+     AND has_function_privilege('anon', 'promote_crisis_candidates()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'SECURITY: anon can execute promote_crisis_candidates(); REVOKE it.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'trg_reports_fill_h3_cell') THEN
+    RAISE NOTICE 'OK: reports_fill_h3_cell trigger active (h3_r9_cell auto-filled server-side).';
+  ELSE
+    RAISE NOTICE 'NOTE: reports_fill_h3_cell trigger absent (PostGIS not installed?) — crisis aggregation requires h3_r9_cell.';
+  END IF;
+END $$;
+
+-- 10) Crisis card feed sanity: only k-anonymity-safe, non-resolved cards are public
+SELECT status, k_anonymity_ok, COUNT(*) AS cards
+FROM crisis_events
+GROUP BY status, k_anonymity_ok
+ORDER BY status;
+
 \echo '=== Verification complete ==='

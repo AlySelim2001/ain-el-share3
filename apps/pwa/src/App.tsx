@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONTACTS, OUT_OF_SCOPE, SECTORS } from './data';
 import { config } from './config';
 import { fetchMapsManifest } from './maps';
-import { listReports, saveReport, syncOutbox, updateStatus } from './outbox';
+import { listReports, pruneSynced, resetForRetry, saveReport, syncOutbox } from './outbox';
 import { stripExifToDataUrl } from './exif';
 import { imagePHash, isNearDuplicate } from './phash';
 import DarElSalamMap from './DarElSalamMap';
@@ -35,12 +35,15 @@ function categoryLabel(id: ServiceCategory | null) {
   return CATEGORIES.find((c) => c.id === id)?.label || 'لم يتم الاختيار';
 }
 
-function statusLabel(status: OutboxReport['status']) {
+function statusLabel(status: OutboxReport['status'], failureKind?: OutboxReport['failureKind']) {
   switch (status) {
     case 'synced': return 'تم الإرسال';
-    case 'sending': return 'جاري الإرسال';
-    case 'failed': return 'فشل الإرسال';
-    default: return 'محفوظ أوفلاين';
+    case 'syncing': return 'جارٍ الإرسال';
+    case 'failed_retryable':
+      return failureKind === 'fatal'
+        ? 'تعذّر الإرسال — راجع البلاغ وأعد المحاولة'
+        : 'فشل مؤقت — ستُعاد المحاولة تلقائيًا';
+    default: return 'في طابور الإرسال (أوفلاين)';
   }
 }
 
@@ -74,9 +77,16 @@ export default function App() {
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
     void refreshQueue();
+    void pruneSynced().catch(() => { /* privacy pruning is best-effort */ });
     void fetchMapsManifest().then((m) => { if (m) setMapsKMin(m.k_anonymity ?? 3); });
     if (navigator.onLine) void syncNow();
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+    // Automatic retry loop: syncOutbox itself respects per-report backoff windows.
+    const retryTimer = window.setInterval(() => { if (navigator.onLine) void syncNow(); }, 60_000);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+      window.clearInterval(retryTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -95,10 +105,14 @@ export default function App() {
       const res = await syncOutbox(onlyId);
       await refreshQueue();
       if (!res.skipped) {
-        if (res.sent > 0) {
+        if (res.sent > 0 && res.conflicts > 0) {
+          setNotice(`تمت مزامنة ${res.sent + res.conflicts} بلاغ (منها ${res.conflicts} كان مُرسلًا سابقًا وطابقه الخادم بالمعرف).`);
+        } else if (res.sent > 0) {
           setNotice(`تم إرسال ${res.sent} بلاغ إلى Supabase بنجاح (باستخدام المفتاح العام مع RLS).`);
+        } else if (res.conflicts > 0) {
+          setNotice(`${res.conflicts} بلاغ طابق سجلًا موجودًا على الخادم واعتُبر مُرسلًا — لا تكرار.`);
         } else if (res.failed > 0) {
-          setNotice(`تعذر إرسال ${res.failed} بلاغ. اضغط «إعادة المحاولة» من بلاغاتي بعد التحقق من الاتصال.`);
+          setNotice(`تعذر إرسال ${res.failed} بلاغ الآن. ستُعاد المحاولة تلقائيًا، أو اضغط «إعادة المحاولة» من بلاغاتي.`);
         }
       }
     } finally {
@@ -107,7 +121,7 @@ export default function App() {
   }
 
   async function retryOne(id: string) {
-    await updateStatus(id, 'pending');
+    await resetForRetry(id);
     await refreshQueue();
     await syncNow(id);
   }
@@ -547,8 +561,8 @@ export default function App() {
                   <article key={r.id} className="queue-item">
                     <div className="queue-top">
                       <strong>{categoryLabel(r.category)}</strong>
-                      <span className={`badge ${r.status === 'synced' ? 'synced' : r.status === 'failed' ? 'failed' : r.status === 'sending' ? 'sending' : 'pending'}`}>
-                        {statusLabel(r.status)}
+                      <span className={`badge ${r.status === 'synced' ? 'synced' : r.status === 'failed_retryable' ? 'failed' : r.status === 'syncing' ? 'sending' : 'pending'}`}>
+                        {statusLabel(r.status, r.failureKind)}
                       </span>
                     </div>
                     <div className="muted">{SECTORS.find(s => s.id === r.sectorId)?.name || 'قطاع غير محدد'}{r.lat ? ` · (${r.lat}, ${r.lng})` : ''}</div>

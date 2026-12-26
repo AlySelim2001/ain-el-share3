@@ -487,7 +487,10 @@ export default function App() {
         </section>
 
         <section className="panel" aria-label="مساهمات الحرفيين">
-          <div className="section-title"><h2>مساهمات الحرفيين والمقترحات المجتمعية (مجهولة الهوية)</h2></div>
+          <div className="section-title">
+            <h2>مساهمات الحرفيين والمقتربات المجتمعية (مجهولة الهوية)</h2>
+            <span className="muted small">عرض توضيحي ثابت — لا يُقرأ من Supabase بعد (خارج نطاق البيانات الحية الحالي)</span>
+          </div>
           <div className="table-wrap">
             <table>
               <thead><tr><th>الدور (مجهول)</th><th>القطاع</th><th>المبادرة</th><th>الحالة</th><th>الأثر (مجمّع)</th></tr></thead>

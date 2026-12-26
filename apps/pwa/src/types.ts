@@ -16,15 +16,33 @@ export interface ReportDraft {
   lng?: number;
   landmark: string;
   createdAt?: string;
-  status?: 'pending' | 'sending' | 'synced' | 'failed';
 }
 
+/**
+ * Offline Outbox lifecycle (offline-outbox-qa skill):
+ * queued -> syncing -> synced
+ *              \----> failed_retryable (auto-retries with exponential backoff;
+ *                                 409/unique-violation conflicts resolve as synced)
+ */
+export type OutboxStatus = 'queued' | 'syncing' | 'synced' | 'failed_retryable';
+
+export type SyncFailureKind = 'retryable' | 'fatal' | 'conflict';
+
 export interface OutboxReport extends ReportDraft {
-  id: string;
+  id: string; // client-generated UUIDv7 (idempotent server key)
   createdAt: string;
-  status: 'pending' | 'sending' | 'synced' | 'failed';
+  status: OutboxStatus;
   exifStripped: boolean;
+  /** Number of failed sync attempts (drives exponential backoff). */
+  syncAttempts?: number;
+  /** ISO timestamp after which the next automatic retry is allowed. */
+  nextRetryAt?: string;
+  /** Machine-readable failure classification (retryable/fatal/conflict). */
+  failureKind?: SyncFailureKind;
+  /** Human-readable Arabic error surfaced in the UI. */
   syncError?: string;
+  /** Technical detail for the last sync attempt (never shown raw to users). */
+  lastError?: string;
 }
 
 export interface AuthorityContact {
