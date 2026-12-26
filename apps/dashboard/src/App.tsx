@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ARTISAN_CONTRIBS, CRISIS, DEMO_REPORTS, PRIORITY_LABELS, SERVICE_LABELS, SECTORS, STATUS_LABELS } from './data';
+import { ARTISAN_CONTRIBS, PRIORITY_LABELS, SERVICE_LABELS, SECTORS, STATUS_LABELS } from './data';
+import type { Priority, Service, Status } from './data';
 import { config } from './config';
 import DashboardMap, { type MapPoint } from './DashboardMap';
-import type { Priority, Service, Status } from './data';
 
 type ReportRow = {
   id: string;
@@ -41,6 +41,20 @@ type StressRow = {
   priority_level?: string | null;
   month?: string | null;
 };
+
+type CrisisCard = {
+  crisis_id: string;
+  service_code?: string | null;
+  status?: string | null;
+  title_ar?: string | null;
+  summary_ar?: string | null;
+  safety_guidance_ar?: string | null;
+  affected_count_agg?: number | null;
+  last_update_at?: string | null;
+  h3_r9_public?: string | null;
+};
+
+type CrisisState = 'live' | 'none' | 'unavailable' | 'demo-disabled';
 
 const SECTOR_IDS = new Set<string>(SECTORS.map((s) => s.id));
 
@@ -194,30 +208,37 @@ function toMapPoints(rows: ReportRow[]): MapPoint[] {
   return points.sort((a, b) => b.stress - a.stress);
 }
 
+const EMPTY_ROWS: ReportRow[] = [];
+
 export default function App() {
   const [sector, setSector] = useState<string>('all');
   const [service, setService] = useState<string>('all');
   const [status, setStatus] = useState<string>('all');
   const [priority, setPriority] = useState<string>('all');
 
-  const [rows, setRows] = useState<ReportRow[]>(DEMO_REPORTS as ReportRow[]);
+  const [rows, setRows] = useState<ReportRow[]>(EMPTY_ROWS);
   const [source, setSource] = useState<DataSource>(config.demoMode ? 'demo' : 'live');
   const [loading, setLoading] = useState<boolean>(!config.demoMode);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [crises, setCrises] = useState<CrisisCard[]>([]);
+  const [crisisState, setCrisisState] = useState<CrisisState>(config.demoMode ? 'demo-disabled' : 'unavailable');
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       if (config.demoMode) {
-        setRows(DEMO_REPORTS as ReportRow[]);
+        setRows(EMPTY_ROWS);
         setSource('demo');
+        setCrises([]);
+        setCrisisState('demo-disabled');
         setLoading(false);
         return;
       }
       setLoading(true);
-      const [summary, stress] = await Promise.all([
+      const [summary, stress, crisisCards] = await Promise.all([
         fetchView<StreetSummaryRow>('v_street_service_summary'),
-        fetchView<StressRow>('v_street_stress_index')
+        fetchView<StressRow>('v_street_stress_index'),
+        fetchView<CrisisCard>('v_public_crisis_cards')
       ]);
       if (cancelled) return;
 
@@ -233,9 +254,17 @@ export default function App() {
         setSource('live-empty');
         setLastUpdated(new Date().toLocaleString('ar-EG'));
       } else {
-        // Config exists but views couldn't be read (missing deploy/RLS/network) -> honest fallback.
-        setRows(DEMO_REPORTS as ReportRow[]);
+        // Config exists but views couldn't be read (missing deploy/RLS/network).
+        setRows(EMPTY_ROWS);
         setSource('fallback');
+      }
+
+      if (Array.isArray(crisisCards)) {
+        setCrises(crisisCards);
+        setCrisisState(crisisCards.length > 0 ? 'live' : 'none');
+      } else {
+        setCrises([]);
+        setCrisisState('unavailable');
       }
       setLoading(false);
     }
@@ -291,18 +320,68 @@ export default function App() {
   const sourceBadge = source === 'live'
     ? { cls: 'live', text: 'بيانات حية (Supabase)' }
     : source === 'live-empty'
-      ? { cls: 'live', text: 'متصل بـ Supabase (لا توجد بيانات مجمعة بعد)' }
+      ? { cls: 'live', text: 'متصل بـ Supabase (لا توجد بيانات مجمعة كافية بعد)' }
       : source === 'fallback'
-        ? { cls: 'demo', text: 'تعذر قراءة البيانات الحية — عرض تجريبي مؤقت' }
-        : { cls: 'demo', text: 'بيانات تجريبية (Demo)' };
+        ? { cls: 'demo', text: 'تعذر قراءة البيانات الحية — لا توجد بيانات معروضة' }
+        : { cls: 'demo', text: 'وضع تجريبي: إعدادات Supabase غير مضبوطة' };
 
   const sourceDetail = source === 'live'
     ? `مصدر: v_street_service_summary + v_street_stress_index (قراءة عامة anon/RLS). آخر تحديث: ${lastUpdated || '—'}.`
     : source === 'live-empty'
-      ? `متصل بـ Supabase لكن لا توجد صفوف مجمّعة مستوفية k-anonymity ≥ 3 بعد. آخر فحص: ${lastUpdated || '—'}.`
+      ? `متصل بـ Supabase لكن لا توجد صفوف مجمّعة مستوفية k-anonymity ≥ 3 بعد. لا يتم عرض بيانات وهمية. آخر فحص: ${lastUpdated || '—'}.`
       : source === 'fallback'
-        ? 'تم ضبط Supabase لكن تعذر قراءة العروض العامة الآن (تحقق من النشر/الصلاحيات). تُعرض بيانات تجريبية مؤقتًا.'
-        : 'لم يتم ضبط متغيرات Supabase العامة؛ تُعرض بيانات تجريبية مجمّعة فقط.';
+        ? 'تم ضبط Supabase لكن تعذر قراءة العروض العامة الآن (تحقق من النشر/الصلاحيات). لا يتم عرض بيانات وهمية.'
+        : 'لم يتم ضبط متغيرات Supabase العامة. لا يتم عرض بيانات وهمية.';
+
+  const crisisBanner = (() => {
+    if (crisisState === 'live' && crises.length > 0) {
+      const c = crises[0];
+      return {
+        tone: 'active',
+        title: c.title_ar || 'أزمة خدمة نشطة (مجمّعة)',
+        summary: c.summary_ar || 'تم رصد إشارة أزمة مجمعة ضمن النطاق.',
+        status: c.status || 'نشطة',
+        safety: c.safety_guidance_ar || 'اتبع إرشادات السلامة الرسمية وتجنب مصدر الخطر.',
+        affected: c.affected_count_agg ?? '—',
+        updated: c.last_update_at ? new Date(c.last_update_at).toLocaleString('ar-EG') : (lastUpdated || '—'),
+        note: 'المصدر: v_public_crisis_cards (Supabase). لا نقاط فردية.'
+      };
+    }
+    if (crisisState === 'none') {
+      return {
+        tone: 'none',
+        title: 'لا توجد أزمات نشطة حاليًا',
+        summary: 'لم يتم رصد أزمة مجمعة مستوفية لعتبة الخصوصية والنشر.',
+        status: 'غير نشطة',
+        safety: 'في حالة خطر مباشر اتصل بأرقام الطوارئ (كهرباء 121 / مياه 125 / صرف 175 / غاز 129).',
+        affected: '0',
+        updated: lastUpdated || '—',
+        note: 'المصدر: v_public_crisis_cards (Supabase).'
+      };
+    }
+    if (crisisState === 'demo-disabled') {
+      return {
+        tone: 'muted',
+        title: 'حالة الأزمات غير متاحة (وضع تجريبي)',
+        summary: 'لم يتم ضبط Supabase، لذلك لا يمكن التحقق من الأزمات الحية.',
+        status: 'غير متحقق',
+        safety: 'لا يتم عرض بيانات أزمات وهمية.',
+        affected: '—',
+        updated: '—',
+        note: 'اضبط إعدادات Supabase لقراءة v_public_crisis_cards.'
+      };
+    }
+    return {
+      tone: 'muted',
+      title: 'تعذر التحقق من حالة الأزمات حاليًا',
+      summary: 'لم يمكن قراءة بيانات الأزمات من Supabase. لا يتم عرض بيانات أزمات وهمية.',
+      status: 'غير متحقق',
+      safety: 'في حالة خطر مباشر اتصل بالطوارئ المختصة.',
+      affected: '—',
+      updated: lastUpdated || '—',
+      note: 'تحقق من نشر v_public_crisis_cards وصلاحيات القراءة العامة.'
+    };
+  })();
 
   return (
     <div className="app">
@@ -319,24 +398,23 @@ export default function App() {
       </header>
 
       <main className="container">
-        {CRISIS.active && (
-          <section className="crisis-banner" aria-label="وضع الأزمات الكبرى">
-            <div className="crisis-badge">🚨 وضع أزمة (تجريبي)</div>
-            <div className="crisis-grid">
-              <div>
-                <h2>{CRISIS.title}</h2>
-                <p><strong>النطاق:</strong> {CRISIS.sector} (مجمّع H3) · <strong>الحالة:</strong> {CRISIS.status}</p>
-                <p><strong>إرشاد سلامة:</strong> {CRISIS.safety}</p>
-              </div>
-              <div className="crisis-stats">
-                <div className="cstat"><span className="n">{CRISIS.affectedAgg}</span><span className="l">تأكيد "متضرر" (مجمّع)</span></div>
-                <div className="cstat"><span className="n">{CRISIS.reports2h}</span><span className="l">بلاغات خلال ساعتين</span></div>
-                <div className="cstat"><span className="n">{CRISIS.distinctReporters2h}</span><span className="l">مُبلّغون مستقلون</span></div>
-              </div>
+        <section className={`crisis-banner ${crisisBanner.tone === 'none' ? 'ok' : crisisBanner.tone === 'muted' ? 'muted' : ''}`} aria-label="حالة الأزمات">
+          <div className="crisis-badge">{crisisBanner.tone === 'active' ? '🚨 أزمة نشطة (مجمّعة)' : crisisBanner.tone === 'none' ? '✅ حالة الأزمات' : 'ℹ️ حالة الأزمات'}</div>
+          <div className="crisis-grid">
+            <div>
+              <h2>{crisisBanner.title}</h2>
+              <p>{crisisBanner.summary}</p>
+              <p><strong>الحالة:</strong> {crisisBanner.status}</p>
+              <p><strong>إرشاد سلامة:</strong> {crisisBanner.safety}</p>
             </div>
-            <div className="crisis-meta">آخر تحديث: {CRISIS.lastUpdate} · k-anonymity: {CRISIS.kOk ? 'متحقق' : 'مخفي'} · لا نقاط فردية</div>
-          </section>
-        )}
+            <div className="crisis-stats">
+              <div className="cstat"><span className="n">{crisisBanner.affected}</span><span className="l">متضررون (مجمّع)</span></div>
+              <div className="cstat"><span className="n">{crisisState === 'live' ? crises.length : 0}</span><span className="l">أزمات نشطة معروضة</span></div>
+              <div className="cstat"><span className="n">≥3</span><span className="l">عتبة k-anonymity</span></div>
+            </div>
+          </div>
+          <div className="crisis-meta">آخر تحديث: {crisisBanner.updated} · {crisisBanner.note}</div>
+        </section>
 
         <section aria-label="مؤشرات الأداء">
           <div className="section-title">
@@ -358,7 +436,12 @@ export default function App() {
             <h2>خريطة دار السلام — دوائر الأولوية المجمّعة</h2>
             <span className="muted small">OpenStreetMap + MapLibre GL · بدون نقاط فردية</span>
           </div>
-          <DashboardMap points={mapPoints} sourceLabel={source === 'live' ? 'بيانات حية مجمّعة (Supabase)' : (source === 'live-empty' ? 'Supabase (لا بيانات مجمعة بعد)' : 'بيانات تجريبية')} />
+          <DashboardMap points={mapPoints} sourceLabel={
+            source === 'live' ? 'بيانات حية مجمّعة (Supabase)'
+            : source === 'live-empty' ? 'Supabase متصل — لا بيانات مجمّعة كافية (k<3)'
+            : source === 'fallback' ? 'تعذر قراءة Supabase — لا بيانات معروضة'
+            : 'وضع تجريبي — لا بيانات حية'
+          } />
         </section>
 
         <section className="panel" aria-label="الفلاتر">
@@ -391,7 +474,13 @@ export default function App() {
                     <td><span className={`stress ${r.stress>=70?'high':r.stress>=40?'med':'low'}`}>{r.stress}</span></td>
                   </tr>
                 ))}
-                {streetRanking.length===0 && <tr><td colSpan={9} className="empty">{loading ? 'جارٍ تحميل البيانات…' : 'لا توجد صفوف مطابقة (أو بيانات أقل من حد الخصوصية k≥3).'}</td></tr>}
+                {streetRanking.length===0 && <tr><td colSpan={9} className="empty">{loading
+                  ? 'جارٍ تحميل البيانات…'
+                  : source === 'live-empty'
+                    ? 'وضع تجريبي/حي محدود: لم تتوفر بيانات مجمّعة كافية للعرض العام (k < 3).'
+                    : (source === 'fallback' || source === 'demo')
+                      ? 'لا توجد بيانات حية معروضة. اربط Supabase أو فعّل النشر لعرض المؤشر المجمع.'
+                      : 'لا توجد صفوف مطابقة للفلاتر الحالية.'}</td></tr>}
               </tbody>
             </table>
           </div>

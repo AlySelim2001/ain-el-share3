@@ -4,6 +4,7 @@ import { config } from './config';
 import { fetchMapsManifest } from './maps';
 import { listReports, saveReport, syncOutbox, updateStatus } from './outbox';
 import { stripExifToDataUrl } from './exif';
+import { imagePHash, isNearDuplicate } from './phash';
 import DarElSalamMap from './DarElSalamMap';
 import { classifyBoundary, type BoundaryCheck } from './geo';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
@@ -153,7 +154,17 @@ export default function App() {
     if (!file) return;
     try {
       const { dataUrl, stripped } = await stripExifToDataUrl(file);
-      setDraft((d) => ({ ...d, imageDataUrl: dataUrl, imageName: file.name }));
+      let phash: string | undefined;
+      try { phash = await imagePHash(dataUrl); } catch { /* hash optional */ }
+      if (phash) {
+        const existing = queue.map((r) => r.imagePHash).filter(Boolean) as string[];
+        if (isNearDuplicate(phash, existing)) {
+          setNotice('تنبيه: هذه الصورة مطابقة تقريبًا لصورة بلاغ محفوظ سابقًا على هذا الجهاز. لم يتم إرفاقها لتجنب التكرار.');
+          setDraft((d) => ({ ...d, imageDataUrl: undefined, imageName: undefined, imagePHash: undefined }));
+          return;
+        }
+      }
+      setDraft((d) => ({ ...d, imageDataUrl: dataUrl, imageName: file.name, imagePHash: phash }));
       setNotice(stripped ? 'تم تجهيز الصورة وحذف بيانات الموقع/EXIF من النسخة المحفوظة.' : 'تم حفظ الصورة.');
     } catch {
       setNotice('تعذر تجهيز الصورة. يمكنك الإرسال بدون صورة.');

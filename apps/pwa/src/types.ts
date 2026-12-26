@@ -9,6 +9,7 @@ export interface ReportDraft {
   voiceNoteName?: string;
   imageDataUrl?: string;
   imageName?: string;
+  imagePHash?: string;
   sectorId: string;
   locationMode: 'gps' | 'manual';
   lat?: number;

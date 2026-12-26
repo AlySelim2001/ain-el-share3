@@ -14,12 +14,22 @@ h1{margin:0;font-size:1.9rem} h2{margin:0;font-size:1.2rem}
 .muted{color:var(--muted)} .small{font-size:.88rem}
 
 .crisis-banner{background:#fff5f5;border:2px solid #fca5a5;border-radius:16px;padding:18px;margin-bottom:20px}
+.crisis-banner.ok{background:#f0fdf4;border-color:#86efac}
+.crisis-banner.muted{background:#f8fafc;border-color:#cbd5e1}
 .crisis-badge{display:inline-block;background:#b91c1c;color:#fff;padding:6px 12px;border-radius:999px;font-weight:800;margin-bottom:10px}
+.crisis-banner.ok .crisis-badge{background:#166534}
+.crisis-banner.muted .crisis-badge{background:#475569}
 .crisis-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
 .crisis-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .cstat{background:#fff;border:1px solid #fecaca;border-radius:12px;padding:12px;text-align:center}
+.crisis-banner.ok .cstat{border-color:#bbf7d0}
+.crisis-banner.muted .cstat{border-color:#e2e8f0}
 .cstat .n{display:block;font-size:1.7rem;font-weight:800;color:#b91c1c}
+.crisis-banner.ok .cstat .n{color:#166534}
+.crisis-banner.muted .cstat .n{color:#475569}
 .cstat .l{font-size:.82rem;color:#7f1d1d}
+.crisis-banner.ok .cstat .l,.crisis-banner.ok .crisis-meta{color:#14532d}
+.crisis-banner.muted .cstat .l,.crisis-banner.muted .crisis-meta{color:#475569}
 .crisis-meta{margin-top:10px;color:#7f1d1d;font-size:.9rem}
 
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
