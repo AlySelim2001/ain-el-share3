@@ -4,11 +4,18 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { config } from './config';
 import {
   classifyBoundary,
+  clampToDarElSalam,
+  DAR_EL_SALAM_BOUNDARY,
+  DAR_EL_SALAM_FIT_BOUNDS,
+  DAR_EL_SALAM_MAX_BOUNDS,
   MAIN_AXES,
   MAP_CENTER,
   MAP_ZOOM,
+  MAX_ZOOM,
+  MIN_ZOOM,
   OSM_ATTRIBUTION,
   OSM_TILES,
+  pointInDarElSalam,
   SECTOR_GEOMETRIES,
   type BoundaryCheck
 } from './geo';
@@ -45,9 +52,29 @@ export default function DarElSalamMap({
   const [boundary, setBoundary] = useState<BoundaryCheck | null>(null);
 
   function emitPick(lat: number, lng: number) {
-    const check = classifyBoundary(lng, lat);
+    const rawCheck = classifyBoundary(lng, lat);
+    let finalLat = lat;
+    let finalLng = lng;
+    let check = rawCheck;
+
+    if (!pointInDarElSalam(lng, lat)) {
+      const [clampedLng, clampedLat] = clampToDarElSalam(lng, lat);
+      finalLat = Number(clampedLat.toFixed(5));
+      finalLng = Number(clampedLng.toFixed(5));
+      markerRef.current?.setLngLat([finalLng, finalLat]);
+      // Keep the out-of-scope warning, but point at the nearest in-bounds location.
+      check = {
+        ...rawCheck,
+        warning: (rawCheck.warning || 'الموقع خارج حدود دار السلام.') +
+          ' تم إرجاع الدبوس إلى أقرب نقطة داخل حدود دار السلام السكنية.'
+      };
+      onGpsMessage?.(check.warning || check.message);
+    } else {
+      setBoundary(check);
+    }
+
     setBoundary(check);
-    onPickRef.current?.({ lat, lng, boundary: check });
+    onPickRef.current?.({ lat: finalLat, lng: finalLng, boundary: classifyBoundary(finalLng, finalLat) });
   }
 
   useEffect(() => {
@@ -59,11 +86,14 @@ export default function DarElSalamMap({
         version: 8,
         sources: {},
         layers: [
-          { id: 'background', type: 'background', paint: { 'background-color': '#e8e5dc' } }
+          { id: 'background', type: 'background', paint: { 'background-color': '#aeb7b0' } }
         ]
       },
       center: MAP_CENTER,
       zoom: MAP_ZOOM,
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      maxBounds: DAR_EL_SALAM_MAX_BOUNDS,
       attributionControl: { compact: false }
     });
     mapRef.current = map;
@@ -133,6 +163,34 @@ export default function DarElSalamMap({
         paint: { 'line-color': '#dc2626', 'line-width': 2 }
       });
 
+      // Inverted mask: dim everything outside Dar El Salam residential boundary.
+      const worldRing: [number, number][] = [
+        [-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]
+      ];
+      map.addSource('outside-mask', {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'Polygon',
+            coordinates: [worldRing, DAR_EL_SALAM_BOUNDARY as [number, number][]]
+          }
+        } as any
+      });
+      map.addLayer({
+        id: 'outside-mask-fill',
+        type: 'fill',
+        source: 'outside-mask',
+        paint: { 'fill-color': '#1f2937', 'fill-opacity': 0.45 }
+      });
+      map.addLayer({
+        id: 'dar-el-salam-boundary-line',
+        type: 'line',
+        source: 'outside-mask',
+        paint: { 'line-color': '#0f766e', 'line-width': 4, 'line-opacity': 0.95 }
+      });
+
       // DOM markers avoid external font/glyph endpoints under strict CSP.
       const labels: maplibregl.Marker[] = [];
       for (const s of SECTOR_GEOMETRIES) {
@@ -144,8 +202,11 @@ export default function DarElSalamMap({
       }
       labelMarkersRef.current = labels;
 
+      const initial = picked && pointInDarElSalam(picked.lng, picked.lat)
+        ? [picked.lng, picked.lat] as [number, number]
+        : MAP_CENTER;
       const marker = new maplibregl.Marker({ draggable: true, color: '#b91c1c' })
-        .setLngLat(picked ? [picked.lng, picked.lat] : MAP_CENTER)
+        .setLngLat(initial)
         .addTo(map);
       markerRef.current = marker;
       marker.on('dragend', () => {
@@ -156,6 +217,9 @@ export default function DarElSalamMap({
         marker.setLngLat(e.lngLat);
         emitPick(e.lngLat.lat, e.lngLat.lng);
       });
+
+      // Keep view anchored to Dar El Salam on load.
+      map.fitBounds(DAR_EL_SALAM_FIT_BOUNDS, { padding: 20, duration: 0, maxZoom: 15 });
 
       setReady(true);
       void loadAggregates();
@@ -220,6 +284,10 @@ export default function DarElSalamMap({
     });
   }, [ready, showSectors, showAxes, showAggregates]);
 
+  function recenter() {
+    mapRef.current?.fitBounds(DAR_EL_SALAM_FIT_BOUNDS, { padding: 24, duration: 500, maxZoom: 15 });
+  }
+
   function locateMe() {
     if (!navigator.onLine) {
       onGpsMessage?.('أنت أوفلاين حاليًا؛ لا يمكن تحديد موقع GPS. اسحب الدبوس على الخريطة أو اختر القطاع يدويًا.');
@@ -233,10 +301,17 @@ export default function DarElSalamMap({
       (pos) => {
         const lat = Number(pos.coords.latitude.toFixed(5));
         const lng = Number(pos.coords.longitude.toFixed(5));
-        markerRef.current?.setLngLat([lng, lat]);
-        mapRef.current?.flyTo({ center: [lng, lat], zoom: 15 });
-        emitPick(lat, lng);
-        onGpsMessage?.(`تم تحديد موقعك (${lat}, ${lng}). راجع تنبيه النطاق الحدودي قبل الإرسال.`);
+        const inside = pointInDarElSalam(lng, lat);
+        const [finalLng, finalLat] = inside ? [lng, lat] : clampToDarElSalam(lng, lat);
+        markerRef.current?.setLngLat([finalLng, finalLat]);
+        mapRef.current?.flyTo({ center: [finalLng, finalLat], zoom: 15 });
+        emitPick(finalLat, finalLng);
+        if (inside) {
+          onGpsMessage?.(`تم تحديد موقعك داخل دار السلام (${finalLat}, ${finalLng}). راجع القطاع قبل الإرسال.`);
+        } else {
+          // emitPick already shows the boundary warning; keep it explicit.
+          onGpsMessage?.(classifyBoundary(lng, lat).warning || 'موقعك خارج حدود دار السلام. تم إرجاع الدبوس لأقرب نقطة داخل الحي.');
+        }
       },
       (err) => {
         const msg = err.code === err.PERMISSION_DENIED
@@ -254,6 +329,7 @@ export default function DarElSalamMap({
     <div className="map-shell">
       {showLayers && (
         <div className="map-controls" role="group" aria-label="طبقات الخريطة وأدوات الموقع">
+          <button type="button" className="chip" onClick={recenter} aria-label="إعادة التمركز على دار السلام">⤢ إعادة التمركز على دار السلام</button>
           <button type="button" className={`chip ${showSectors ? 'active' : ''}`} aria-pressed={showSectors}
             onClick={() => setShowSectors((v) => !v)}>القطاعات الأربعة</button>
           <button type="button" className={`chip ${showAxes ? 'active' : ''}`} aria-pressed={showAxes}

@@ -75,6 +75,32 @@ export const SECTOR_BY_ID: Record<string, SectorGeometry> = Object.fromEntries(
   SECTOR_GEOMETRIES.map((s) => [s.id, s])
 );
 
+/** Outer residential boundary of Dar El Salam (union of the 4 sectors). Approximate, for display/geofencing only. */
+export const DAR_EL_SALAM_BOUNDARY: LngLat[] = [
+  [31.2245, 29.9760], // bottom-left (sector 3 SW)
+  [31.2555, 29.9760], // east to sector 4 junction
+  [31.2555, 29.9690], // south along sector 4 west edge
+  [31.2742, 29.9690], // sector 4 SE
+  [31.2742, 30.0085], // NE corner
+  [31.2245, 30.0085], // NW corner
+  [31.2245, 29.9760]  // close
+];
+
+/** Tight bounding box for the residential boundary, with a very small edge padding for UX. */
+export const DAR_EL_SALAM_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [31.2215, 29.9660], // SW (lng, lat) padded
+  [31.2772, 30.0115]  // NE padded
+];
+
+/** Bounds used by fitBounds to re-center on Dar El Salam. */
+export const DAR_EL_SALAM_FIT_BOUNDS: [[number, number], [number, number]] = [
+  [31.2245, 29.9690],
+  [31.2742, 30.0085]
+];
+
+export const MIN_ZOOM = 13.5;
+export const MAX_ZOOM = 19;
+
 export function pointInRing(lng: number, lat: number, ring: LngLat[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

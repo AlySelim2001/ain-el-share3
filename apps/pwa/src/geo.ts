@@ -75,6 +75,32 @@ export const SECTOR_BY_ID: Record<string, SectorGeometry> = Object.fromEntries(
   SECTOR_GEOMETRIES.map((s) => [s.id, s])
 );
 
+/** Outer residential boundary of Dar El Salam (union of the 4 sectors). Approximate, for display/geofencing only. */
+export const DAR_EL_SALAM_BOUNDARY: LngLat[] = [
+  [31.2245, 29.9760], // bottom-left (sector 3 SW)
+  [31.2555, 29.9760], // east to sector 4 junction
+  [31.2555, 29.9690], // south along sector 4 west edge
+  [31.2742, 29.9690], // sector 4 SE
+  [31.2742, 30.0085], // NE corner
+  [31.2245, 30.0085], // NW corner
+  [31.2245, 29.9760]  // close
+];
+
+/** Tight bounding box for the residential boundary, with a very small edge padding for UX. */
+export const DAR_EL_SALAM_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [31.2215, 29.9660], // SW (lng, lat) padded
+  [31.2772, 30.0115]  // NE padded
+];
+
+/** Bounds used by fitBounds to re-center on Dar El Salam. */
+export const DAR_EL_SALAM_FIT_BOUNDS: [[number, number], [number, number]] = [
+  [31.2245, 29.9690],
+  [31.2742, 30.0085]
+];
+
+export const MIN_ZOOM = 13.5;
+export const MAX_ZOOM = 19;
+
 export function pointInRing(lng: number, lat: number, ring: LngLat[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -85,6 +111,36 @@ export function pointInRing(lng: number, lat: number, ring: LngLat[]): boolean {
     if (intersect) inside = !inside;
   }
   return inside;
+}
+
+export function pointInDarElSalam(lng: number, lat: number): boolean {
+  return pointInRing(lng, lat, DAR_EL_SALAM_BOUNDARY);
+}
+
+export function clampToDarElSalam(lng: number, lat: number): LngLat {
+  if (pointInDarElSalam(lng, lat)) return [lng, lat];
+  // Project to nearest point on the boundary polygon edges (simple clamp).
+  let best: LngLat = [MAP_CENTER[0], MAP_CENTER[1]];
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (let i = 0, j = DAR_EL_SALAM_BOUNDARY.length - 1; i < DAR_EL_SALAM_BOUNDARY.length; j = i++) {
+    const [ax, ay] = DAR_EL_SALAM_BOUNDARY[j];
+    const [bx, by] = DAR_EL_SALAM_BOUNDARY[i];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy || 1;
+    let t = ((lng - ax) * dx + (lat - ay) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const px = ax + t * dx;
+    const py = ay + t * dy;
+    const d = (px - lng) * (px - lng) + (py - lat) * (py - lat);
+    if (d < bestDist) { bestDist = d; best = [px, py]; }
+  }
+  // Nudge slightly inward from edge so point-in-polygon is stable.
+  const cx = MAP_CENTER[0], cy = MAP_CENTER[1];
+  const vx = best[0] - cx, vy = best[1] - cy;
+  const mag = Math.sqrt(vx * vx + vy * vy) || 1;
+  const inset = 0.0008;
+  return [best[0] - (vx / mag) * inset, best[1] - (vy / mag) * inset];
 }
 
 export type BoundaryCheck = {
@@ -107,15 +163,17 @@ export function classifyBoundary(lng: number, lat: number): BoundaryCheck {
       warning: null
     };
   }
-  let warning = 'الموقع خارج القطاعات الأربعة التابعة لدار السلام؛ يرجى اختيار قطاع داخل النطاق أو الاتصال بالجهة المختصة.';
+  let warning = 'الموقع خارج الحدود السكنية المعتمدة لحي دار السلام. تم الإبقاء داخل نطاق دار السلام فقط.';
   if (lng > 31.2745) {
-    warning = 'تنبيه حدودي: شرق خط مترو حلوان (أحمد زكي / 77 / فايدة كامل / البساتين) يتبع حي البساتين وليس دار السلام.';
+    warning = 'خارج حدود دار السلام: شرق خط مترو حلوان (أحمد زكي / 77 / فايدة كامل) يتبع حي البساتين، وليس دار السلام.';
   } else if (lat < 29.9690) {
-    warning = 'تنبيه حدودي: جنوب شارع 164 / سور مترو حلوان يتبع حي المعادي وليس دار السلام.';
+    warning = 'خارج حدود دار السلام: جنوب شارع 164 / سور مترو حلوان يتبع حي المعادي، وليس دار السلام.';
   } else if (lat < 29.9760 && lng < 31.2400) {
-    warning = 'تنبيه حدودي: شياخة أثر النبي قد تتبع حي مصر القديمة. تحقق من العنوان قبل الإرسال.';
-  } else if (lng < 31.2230 || lat > 30.0090) {
-    warning = 'تنبيه حدودي: النقطة خارج النطاق الجغرافي التقريبي لحي دار السلام.';
+    warning = 'خارج حدود دار السلام: هذه الجهة قد تتبع شياخة أثر النبي / حي مصر القديمة، وليست ضمن قطاعات دار السلام الأربعة.';
+  } else if (lng < 31.2230) {
+    warning = 'خارج حدود دار السلام: غرب كورنيش النيل خارج النطاق السكني المعتمد للخدمة.';
+  } else if (lat > 30.0085) {
+    warning = 'خارج حدود دار السلام: شمال النطاق السكني المعتمد لدار السلام.';
   }
   return {
     inScope: false,

@@ -269,7 +269,7 @@ export default function DashboardMap({ points, sourceLabel }: Props) {
         <div ref={containerRef} className="map-canvas" />
       </div>
       <div className="map-status-row">
-        <span className="muted small">مصدر الطبقة: {sourceLabel} · التجميع على مستوى القطاع/المجموعة (بدون نقاط فردية).</span>
+        <span className="muted small">مصدر الطبقة: {sourceLabel} · التجميع على مستوى القطاع/المجموعة (بدون نقاط فردية). الخريطة مقفلة على حدود دار السلام السكنية.</span>
         {exportNote && <span className="muted small" role="status">{exportNote}</span>}
       </div>
     </div>
