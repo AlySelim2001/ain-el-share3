@@ -1,0 +1,259 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1800" viewBox="0 0 1200 1800" role="img" aria-label="ملصق وبطاقة جيب لحرفيي دار السلام: سجّل مساهمتك في عين الشارع">
+  <defs>
+    <style>
+      .bg{fill:#FBF4E8}
+      .paper{fill:#FFFBF5;stroke:#D9C8AE;stroke-width:2.5}
+      .panel{fill:#F6EBDD;stroke:#D8C3A3;stroke-width:2}
+      .card{fill:#FFF9F0;stroke:#CDB894;stroke-width:2.5}
+      .dash{stroke:#B89F7A;stroke-width:2;stroke-dasharray:10 8;fill:none}
+      .title{font:800 52px Tahoma,Arial,sans-serif;fill:#4A3728}
+      .subtitle{font:700 24px Tahoma,Arial,sans-serif;fill:#6A4A33}
+      .h{font:800 34px Tahoma,Arial,sans-serif;fill:#4A3728}
+      .step{font:800 30px Tahoma,Arial,sans-serif;fill:#7A4E2A}
+      .body{font:700 24px Tahoma,Arial,sans-serif;fill:#3F332A}
+      .small{font:700 20px Tahoma,Arial,sans-serif;fill:#5B4636}
+      .tiny{font:700 18px Tahoma,Arial,sans-serif;fill:#5B4636}
+      .badgeTxt{font:800 22px Tahoma,Arial,sans-serif;fill:#4A3728}
+      .white{fill:#FFF9F0}
+      .ink{stroke:#4A3728;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .ink2{stroke:#4A3728;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .inkThin{stroke:#4A3728;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .green{fill:#7FAE7A}.green2{fill:#5E8F63}.orange{fill:#E09A5A}.terra{fill:#C96F4A}.blue{fill:#7FAFC4}.sand{fill:#E8D4B0}.skin{fill:#EBC79E}.shirt{fill:#6FA6A0}.shirt2{fill:#D8A46A}.apron{fill:#8C6A4F}
+    </style>
+  </defs>
+
+  <!-- background -->
+  <rect class="bg" x="0" y="0" width="1200" height="1800"/>
+  <rect x="30" y="30" width="1140" height="1740" rx="28" fill="none" stroke="#D8C3A3" stroke-width="3"/>
+  <!-- decorative corner leaves -->
+  <g opacity="0.25" fill="#7FAE7A">
+    <ellipse cx="90" cy="90" rx="70" ry="26" transform="rotate(-25 90 90)"/>
+    <ellipse cx="1110" cy="90" rx="70" ry="26" transform="rotate(25 1110 90)"/>
+    <ellipse cx="90" cy="1710" rx="70" ry="26" transform="rotate(25 90 1710)"/>
+    <ellipse cx="1110" cy="1710" rx="70" ry="26" transform="rotate(-25 1110 1710)"/>
+  </g>
+
+  <!-- Header -->
+  <text class="title" x="600" y="110" text-anchor="middle">عين الشارع</text>
+  <text class="subtitle" x="600" y="148" text-anchor="middle">يا حرفي دار السلام… شغلك يبان ويفرق</text>
+  <text class="small" x="600" y="182" text-anchor="middle">ملصق خطوات بسيطة + بطاقة جيب مطوية</text>
+
+  <!-- Step 1 -->
+  <g transform="translate(80,230)">
+    <rect class="paper" rx="24" x="0" y="0" width="1040" height="290"/>
+    <circle cx="70" cy="70" r="38" fill="#E09A5A" stroke="#4A3728" stroke-width="3"/>
+    <text class="h" x="70" y="82" text-anchor="middle">١</text>
+    <text class="step" x="980" y="78" text-anchor="end">افتح التطبيق</text>
+    <text class="body" x="980" y="122" text-anchor="end">افتح تطبيق «عين الشارع» دلوقتي.</text>
+    <text class="body" x="980" y="156" text-anchor="end">دوس على الزرار الكبير وابدأ.</text>
+
+    <!-- illustration: craftsperson holding phone -->
+    <g transform="translate(90,85)">
+      <!-- plant pot (tree-planting craft hint) -->
+      <path class="terra" d="M300 150 L330 200 L390 200 L420 150 Z" stroke="#4A3728" stroke-width="3"/>
+      <rect x="292" y="138" width="136" height="16" rx="6" fill="#C96F4A" stroke="#4A3728" stroke-width="3"/>
+      <path class="green2" d="M360 138 C350 110 325 110 315 90 C335 88 350 95 360 108 C370 92 395 85 415 92 C400 110 380 112 370 138 Z" stroke="#4A3728" stroke-width="3"/>
+      <path class="green" d="M360 110 C360 78 340 70 332 52 C352 48 366 62 372 78 C382 58 405 54 418 66 C404 80 388 84 372 110 Z" stroke="#4A3728" stroke-width="3"/>
+      <!-- person -->
+      <circle class="skin" cx="170" cy="48" r="28" stroke="#4A3728" stroke-width="3"/>
+      <path class="ink2" d="M160 44 C164 40 170 40 174 44"/>
+      <path class="ink2" d="M182 44 C186 40 192 40 196 44"/>
+      <path class="inkThin" d="M170 58 C176 64 184 64 190 58"/>
+      <path class="shirt2" d="M132 76 C140 70 200 70 208 76 L220 140 L120 140 Z" stroke="#4A3728" stroke-width="3"/>
+      <path class="apron" d="M148 88 L192 88 L198 150 L142 150 Z" stroke="#4A3728" stroke-width="3"/>
+      <rect x="150" y="140" width="18" height="56" rx="8" fill="#7A6A58" stroke="#4A3728" stroke-width="3"/>
+      <rect x="172" y="140" width="18" height="56" rx="8" fill="#7A6A58" stroke="#4A3728" stroke-width="3"/>
+      <path class="ink2" d="M208 95 L250 118"/>
+      <path class="ink2" d="M132 95 L95 130"/>
+      <!-- phone in hand -->
+      <rect x="248" y="95" width="46" height="78" rx="8" fill="#FFF9F0" stroke="#4A3728" stroke-width="3"/>
+      <rect x="254" y="106" width="34" height="50" rx="4" fill="#DCEFEA" stroke="#4A3728" stroke-width="2"/>
+      <circle cx="271" cy="131" r="10" fill="#E09A5A" stroke="#4A3728" stroke-width="2"/>
+      <text x="271" y="136" text-anchor="middle" style="font:800 14px Tahoma;fill:#4A3728">فتح</text>
+      <!-- big finger tap cue -->
+      <path class="ink" d="M255 78 L248 60"/>
+      <path class="ink" d="M272 72 L272 52"/>
+      <path class="ink" d="M290 78 L298 60"/>
+    </g>
+  </g>
+
+  <!-- Step 2 -->
+  <g transform="translate(80,560)">
+    <rect class="paper" rx="24" x="0" y="0" width="1040" height="290"/>
+    <circle cx="70" cy="70" r="38" fill="#7FAFC4" stroke="#4A3728" stroke-width="3"/>
+    <text class="h" x="70" y="82" text-anchor="middle">٢</text>
+    <text class="step" x="980" y="78" text-anchor="end">سجّل المساهمة</text>
+    <text class="body" x="980" y="122" text-anchor="end">سجّل مساهمتك بصورة أو بكلام بسيط.</text>
+    <text class="body" x="980" y="156" text-anchor="end">قول إيه اللي عملته في الحارة وابعته.</text>
+
+    <!-- illustration: decorative painter taking photo -->
+    <g transform="translate(85,82)">
+      <!-- wall with decorative paint -->
+      <rect x="320" y="10" width="170" height="190" rx="8" class="sand" stroke="#4A3728" stroke-width="3"/>
+      <path d="M350 70 C380 35 430 35 460 70 C430 105 380 105 350 70 Z" fill="#E09A5A" stroke="#4A3728" stroke-width="2.5"/>
+      <path d="M405 50 L405 90" class="inkThin"/>
+      <path d="M365 70 L445 70" class="inkThin"/>
+      <circle cx="405" cy="70" r="10" fill="#C96F4A" stroke="#4A3728" stroke-width="2"/>
+      <path d="M340 140 L470 140" class="inkThin"/>
+      <path d="M350 160 L430 160" class="inkThin"/>
+      <!-- painter -->
+      <circle class="skin" cx="170" cy="52" r="28" stroke="#4A3728" stroke-width="3"/>
+      <path class="ink2" d="M160 48 C164 44 170 44 174 48"/>
+      <path class="ink2" d="M182 48 C186 44 192 44 196 48"/>
+      <path class="inkThin" d="M172 62 C178 67 186 67 192 62"/>
+      <path class="shirt" d="M132 80 C140 74 200 74 208 80 L220 145 L120 145 Z" stroke="#4A3728" stroke-width="3"/>
+      <path class="apron" d="M148 92 L192 92 L198 155 L142 155 Z" stroke="#4A3728" stroke-width="3"/>
+      <rect x="150" y="145" width="18" height="56" rx="8" fill="#7A6A58" stroke="#4A3728" stroke-width="3"/>
+      <rect x="172" y="145" width="18" height="56" rx="8" fill="#7A6A58" stroke="#4A3728" stroke-width="3"/>
+      <!-- paint brush in left hand -->
+      <path class="ink2" d="M132 100 L92 132"/>
+      <rect x="70" y="128" width="10" height="44" rx="3" fill="#D8A46A" stroke="#4A3728" stroke-width="2"/>
+      <path d="M68 172 L82 172 L78 188 L72 188 Z" fill="#7FAE7A" stroke="#4A3728" stroke-width="2"/>
+      <!-- phone camera in right hand -->
+      <path class="ink2" d="M208 100 L252 116"/>
+      <rect x="248" y="98" width="52" height="74" rx="8" fill="#FFF9F0" stroke="#4A3728" stroke-width="3"/>
+      <rect x="254" y="110" width="40" height="46" rx="4" fill="#DCEFEA" stroke="#4A3728" stroke-width="2"/>
+      <circle cx="274" cy="133" r="11" fill="#C96F4A" stroke="#4A3728" stroke-width="2"/>
+      <circle cx="274" cy="133" r="5" fill="#FFF9F0" stroke="#4A3728" stroke-width="1.5"/>
+      <!-- photo flash lines -->
+      <path class="inkThin" d="M305 92 L318 84"/>
+      <path class="inkThin" d="M312 120 L328 120"/>
+      <path class="inkThin" d="M305 148 L318 156"/>
+    </g>
+  </g>
+
+  <!-- Step 3 -->
+  <g transform="translate(80,890)">
+    <rect class="paper" rx="24" x="0" y="0" width="1040" height="290"/>
+    <circle cx="70" cy="70" r="38" fill="#7FAE7A" stroke="#4A3728" stroke-width="3"/>
+    <text class="h" x="70" y="82" text-anchor="middle">٣</text>
+    <text class="step" x="980" y="78" text-anchor="end">شوفها على لوحة الحي</text>
+    <text class="body" x="980" y="122" text-anchor="end">شوف مساهمتك ظهرت على لوحة الحي.</text>
+    <text class="body" x="980" y="156" text-anchor="end">الناس تشوف الأثر وتشوف شغلك.</text>
+
+    <!-- illustration: community board -->
+    <g transform="translate(70,80)">
+      <!-- board -->
+      <rect x="220" y="0" width="250" height="170" rx="10" fill="#EEDFC7" stroke="#4A3728" stroke-width="4"/>
+      <rect x="235" y="15" width="220" height="140" rx="6" fill="#FBF4E8" stroke="#8C6A4F" stroke-width="2"/>
+      <!-- posts on board -->
+      <rect x="248" y="28" width="58" height="44" rx="4" fill="#F2D9A6" stroke="#4A3728" stroke-width="2"/>
+      <rect x="316" y="28" width="58" height="44" rx="4" fill="#CFE3D2" stroke="#4A3728" stroke-width="2"/>
+      <rect x="384" y="28" width="58" height="44" rx="4" fill="#F4C9B6" stroke="#4A3728" stroke-width="2"/>
+      <rect x="248" y="84" width="90" height="54" rx="4" fill="#D9EAF2" stroke="#4A3728" stroke-width="2"/>
+      <!-- highlighted contribution -->
+      <rect x="348" y="84" width="94" height="54" rx="4" fill="#FFF1CC" stroke="#C96F4A" stroke-width="3"/>
+      <text x="395" y="108" text-anchor="middle" style="font:800 13px Tahoma;fill:#4A3728">مساهمة</text>
+      <text x="395" y="126" text-anchor="middle" style="font:800 13px Tahoma;fill:#4A3728">جديدة</text>
+      <!-- board legs -->
+      <path class="ink" d="M280 170 L260 215"/>
+      <path class="ink" d="M410 170 L430 215"/>
+      <path class="ink2" d="M255 215 L435 215"/>
+
+      <!-- small proud craftsperson -->
+      <circle class="skin" cx="120" cy="80" r="24" stroke="#4A3728" stroke-width="3"/>
+      <path class="ink2" d="M112 76 C115 73 120 73 123 76"/>
+      <path class="ink2" d="M130 76 C133 73 138 73 141 76"/>
+      <path class="inkThin" d="M120 92 C126 97 134 97 140 92"/>
+      <path class="shirt2" d="M90 104 C98 98 148 98 156 104 L166 158 L80 158 Z" stroke="#4A3728" stroke-width="3"/>
+      <path class="ink2" d="M156 120 L190 100"/>
+      <path class="ink2" d="M90 120 L66 145"/>
+
+      <!-- neighbors looking (anonymous silhouettes cue) -->
+      <circle cx="530" cy="96" r="20" fill="#D8CFC0" stroke="#4A3728" stroke-width="2.5"/>
+      <path d="M505 160 C508 130 552 130 555 160" fill="#D8CFC0" stroke="#4A3728" stroke-width="2.5"/>
+      <circle cx="585" cy="106" r="16" fill="#D8CFC0" stroke="#4A3728" stroke-width="2.5"/>
+      <path d="M565 160 C568 136 602 136 605 160" fill="#D8CFC0" stroke="#4A3728" stroke-width="2.5"/>
+      <text class="tiny" x="555" y="190" text-anchor="middle">الناس تشوف الشغل</text>
+    </g>
+  </g>
+
+  <!-- Privacy and rewards strip -->
+  <g transform="translate(80,1220)">
+    <rect class="paper" rx="24" x="0" y="0" width="1040" height="190"/>
+    <!-- privacy -->
+    <g transform="translate(60,35)">
+      <rect x="0" y="0" width="420" height="120" rx="18" fill="#F3EFE6" stroke="#CDB894" stroke-width="2"/>
+      <circle cx="58" cy="60" r="34" fill="#E7F0EA" stroke="#4A3728" stroke-width="3"/>
+      <path d="M58 42 C48 42 42 48 42 58 L42 72 L74 72 L74 58 C74 48 68 42 58 42 Z" fill="#7FAE7A" stroke="#4A3728" stroke-width="2.5"/>
+      <rect x="46" y="58" width="24" height="20" rx="4" fill="#5E8F63" stroke="#4A3728" stroke-width="2"/>
+      <circle cx="58" cy="68" r="2.5" fill="#FFF9F0"/>
+      <path class="inkThin" d="M92 60 L116 60 L108 52 M116 60 L108 68"/>
+      <circle cx="145" cy="52" r="12" fill="#D8CFC0" stroke="#4A3728" stroke-width="2"/>
+      <path d="M128 82 C130 66 160 66 162 82" fill="#D8CFC0" stroke="#4A3728" stroke-width="2"/>
+      <path class="ink" d="M126 44 L164 84"/>
+      <text class="badgeTxt" x="390" y="46" text-anchor="end">خصوصيتك محفوظة</text>
+      <text class="small" x="390" y="78" text-anchor="end">اسمك مش هيظهر على اللوحة</text>
+      <text class="small" x="390" y="104" text-anchor="end">ولا في التقارير الأسبوعية.</text>
+    </g>
+
+    <!-- rewards -->
+    <g transform="translate(560,35)">
+      <rect x="0" y="0" width="420" height="120" rx="18" fill="#FFF6E6" stroke="#CDB894" stroke-width="2"/>
+      <circle cx="62" cy="60" r="34" fill="#FFF0CC" stroke="#4A3728" stroke-width="3"/>
+      <path d="M62 36 L68 50 L84 52 L72 63 L75 79 L62 70 L49 79 L52 63 L40 52 L56 50 Z" fill="#E09A5A" stroke="#4A3728" stroke-width="2.5"/>
+      <circle cx="104" cy="82" r="18" fill="#7FAFC4" stroke="#4A3728" stroke-width="2.5"/>
+      <text x="104" y="88" text-anchor="middle" style="font:800 16px Tahoma;fill:#4A3728">★</text>
+      <path class="inkThin" d="M24 28 L34 28 M29 23 L29 33"/>
+      <path class="inkThin" d="M96 22 L106 22 M101 17 L101 27"/>
+      <text class="badgeTxt" x="392" y="46" text-anchor="end">وسام وفخر</text>
+      <text class="small" x="392" y="78" text-anchor="end">اكسب وسام وفخر من حارتك.</text>
+      <text class="small" x="392" y="104" text-anchor="end">شغلك يبان، ودار السلام تفتخر بيك.</text>
+    </g>
+  </g>
+
+  <!-- Pocket card / fold-out -->
+  <g transform="translate(80,1460)">
+    <text class="h" x="1040" y="0" text-anchor="end">بطاقة الجيب المطوية (قص واطوي)</text>
+    <text class="small" x="1040" y="34" text-anchor="end">نفس الخطوات في نسخة صغيرة تتحط في الجيب</text>
+
+    <!-- outer card -->
+    <rect class="card" rx="20" x="0" y="55" width="1040" height="250"/>
+    <line class="dash" x1="346" y1="75" x2="346" y2="285"/>
+    <line class="dash" x1="693" y1="75" x2="693" y2="285"/>
+    <text class="tiny" x="520" y="82" text-anchor="middle">خطوط طي</text>
+
+    <!-- panel 1 -->
+    <g transform="translate(710,75)">
+      <circle cx="55" cy="40" r="28" fill="#E09A5A" stroke="#4A3728" stroke-width="2.5"/>
+      <text class="h" x="55" y="50" text-anchor="middle">١</text>
+      <text class="step" x="300" y="48" text-anchor="end">افتح</text>
+      <text class="small" x="300" y="90" text-anchor="end">افتح تطبيق «عين الشارع» دلوقتي.</text>
+      <rect x="105" y="118" width="72" height="96" rx="10" fill="#FFF9F0" stroke="#4A3728" stroke-width="2.5"/>
+      <rect x="113" y="130" width="56" height="64" rx="5" fill="#DCEFEA" stroke="#4A3728" stroke-width="1.5"/>
+      <text x="141" y="168" text-anchor="middle" style="font:800 16px Tahoma;fill:#4A3728">فتح</text>
+    </g>
+
+    <!-- panel 2 -->
+    <g transform="translate(365,75)">
+      <circle cx="55" cy="40" r="28" fill="#7FAFC4" stroke="#4A3728" stroke-width="2.5"/>
+      <text class="h" x="55" y="50" text-anchor="middle">٢</text>
+      <text class="step" x="300" y="48" text-anchor="end">سجّل</text>
+      <text class="small" x="300" y="90" text-anchor="end">سجّل مساهمتك بصورة أو كلمة.</text>
+      <rect x="95" y="120" width="92" height="68" rx="8" fill="#E8D4B0" stroke="#4A3728" stroke-width="2.5"/>
+      <circle cx="141" cy="154" r="16" fill="#C96F4A" stroke="#4A3728" stroke-width="2"/>
+      <circle cx="141" cy="154" r="7" fill="#FFF9F0"/>
+      <path class="inkThin" d="M196 132 L214 120 M202 154 L224 154"/>
+    </g>
+
+    <!-- panel 3 -->
+    <g transform="translate(20,75)">
+      <circle cx="55" cy="40" r="28" fill="#7FAE7A" stroke="#4A3728" stroke-width="2.5"/>
+      <text class="h" x="55" y="50" text-anchor="middle">٣</text>
+      <text class="step" x="300" y="48" text-anchor="end">شوف</text>
+      <text class="small" x="300" y="90" text-anchor="end">شوف مساهمتك على لوحة الحي.</text>
+      <rect x="92" y="118" width="120" height="78" rx="8" fill="#EEDFC7" stroke="#4A3728" stroke-width="2.5"/>
+      <rect x="104" y="128" width="42" height="26" rx="3" fill="#FFF1CC" stroke="#C96F4A" stroke-width="2"/>
+      <rect x="152" y="128" width="48" height="26" rx="3" fill="#D9EAF2" stroke="#4A3728" stroke-width="1.5"/>
+      <rect x="104" y="160" width="96" height="24" rx="3" fill="#CFE3D2" stroke="#4A3728" stroke-width="1.5"/>
+    </g>
+
+    <!-- footer strip on card -->
+    <rect x="0" y="265" width="1040" height="40" rx="0" fill="#F3EFE6" opacity="0.9"/>
+    <text class="tiny" x="1020" y="291" text-anchor="end">🔒 اسمك مش هيظهر للناس أبدًا.</text>
+    <text class="tiny" x="20" y="291" text-anchor="start">★ اكسب وسام وفخر من حارتك.</text>
+  </g>
+
+  <!-- footer -->
+  <text class="small" x="600" y="1760" text-anchor="middle">حي دار السلام — القاهرة | تطبيق مجاني وسهل | للمساعدة اطلب من متطوع قريب</text>
+</svg>
