@@ -6,11 +6,17 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Force dry-run (no R2 upload)"
+        description: "Force dry-run (no Supabase Storage upload)"
         required: false
         default: "false"
         type: choice
         options: ["false", "true"]
+      upload_target:
+        description: "Upload target (R2 kept as disabled-by-default future option)"
+        required: false
+        default: "supabase_storage"
+        type: choice
+        options: ["supabase_storage", "r2"]
 
 permissions:
   contents: read
@@ -27,11 +33,13 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_STORAGE_BUCKET: ain-el-share3-maps
+      PMTILES_KEY_PREFIX: dar-el-salam
+      # Future R2 option (disabled by default; requires enabling R2 + setting these secrets):
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-      PMTILES_KEY_PREFIX: dar-el-salam
 
     steps:
       - name: Checkout
@@ -45,26 +53,33 @@ jobs:
       - name: Install minimal dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pyyaml boto3
+          pip install pyyaml
 
       - name: Detect secrets / mode
         id: mode
         shell: bash
         run: |
+          target="${{ inputs.upload_target || 'supabase_storage' }}"
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          if [ "$target" = "r2" ]; then
+            required=(R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME)
+          else
+            required=(SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY)
+          fi
           missing=()
-          for v in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME; do
+          for v in "${required[@]}"; do
             if [ -z "${!v}" ]; then missing+=("$v"); fi
           done
           if [ "${{ inputs.dry_run }}" = "true" ] || [ ${#missing[@]} -gt 0 ]; then
             echo "dry_run=true" >> "$GITHUB_OUTPUT"
             if [ ${#missing[@]} -gt 0 ]; then
-              echo "Secrets not fully configured; running safe --dry-run (no upload). Missing: ${missing[*]}"
+              echo "Secrets not fully configured for target=$target; running safe --dry-run (no upload). Missing: ${missing[*]}"
             else
               echo "Manual dry-run requested."
             fi
           else
             echo "dry_run=false" >> "$GITHUB_OUTPUT"
-            echo "All required secrets present; will build and upload to R2."
+            echo "All required secrets present for target=$target; will build and upload."
           fi
 
       - name: Build PMTiles prep (dry-run)
@@ -74,11 +89,19 @@ jobs:
         run: |
           python3 pipelines/map_builder/build_daily_pmtiles.py --dry-run --out-dir pipelines/map_builder/out
 
-      - name: Build and upload PMTiles to R2
-        if: steps.mode.outputs.dry_run == 'false'
+      - name: Build and upload to Supabase Storage (default)
+        if: steps.mode.outputs.dry_run == 'false' && steps.mode.outputs.target == 'supabase_storage'
+        env:
+          UPLOAD_SUPABASE_STORAGE: "1"
+        run: |
+          python3 pipelines/map_builder/build_daily_pmtiles.py --upload-supabase-storage --out-dir pipelines/map_builder/out
+
+      - name: Build and upload to R2 (optional future target, disabled by default)
+        if: steps.mode.outputs.dry_run == 'false' && steps.mode.outputs.target == 'r2'
         env:
           UPLOAD_R2: "1"
         run: |
+          pip install boto3
           python3 pipelines/map_builder/build_daily_pmtiles.py --upload-r2 --out-dir pipelines/map_builder/out
 
       - name: Upload local artifacts (no secrets)

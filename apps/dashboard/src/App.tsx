@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ARTISAN_CONTRIBS, CRISIS, DEMO_REPORTS, PRIORITY_LABELS, SERVICE_LABELS, SECTORS, STATUS_LABELS } from './data';
 import { config } from './config';
+import { fetchMapsManifest } from './maps';
 import type { Priority, Service, Status } from './data';
 
 export default function App() {
@@ -8,6 +9,11 @@ export default function App() {
   const [service, setService] = useState<string>('all');
   const [status, setStatus] = useState<string>('all');
   const [priority, setPriority] = useState<string>('all');
+  const [mapsKMin, setMapsKMin] = useState<number | null>(null);
+
+  useEffect(() => {
+    void fetchMapsManifest().then((m) => { if (m) setMapsKMin(m.k_anonymity ?? 3); });
+  }, []);
 
   const filtered = useMemo(() => DEMO_REPORTS.filter((r) =>
     (sector === 'all' || r.sector === sector) &&
@@ -79,7 +85,7 @@ export default function App() {
         )}
 
         <section aria-label="مؤشرات الأداء">
-          <div className="section-title"><h2>مؤشرات الأداء (KPIs)</h2><span className="pill-demo">{config.demoMode ? 'وضع Demo (بدون اتصال Supabase)' : 'متصل (إعدادات عامة)'} — بيانات مجمّعة</span></div>
+          <div className="section-title"><h2>مؤشرات الأداء (KPIs)</h2><span className="pill-demo">{config.demoMode ? 'وضع Demo (بدون اتصال Supabase)' : 'متصل (إعدادات عامة)'} — بيانات مجمّعة · {mapsKMin !== null ? `الخريطة العامة متاحة (k ≥ ${mapsKMin})` : 'الخريطة العامة غير متاحة (fallback)'}</span></div>
           {config.demoMode && <p className="muted small">لم يتم ضبط متغيرات Supabase العامة بعد؛ تُعرض بيانات تجريبية مجمّعة فقط (لا بيانات شخصية).</p>}
           <div className="kpis">
             <div className="kpi"><div className="kpi-n">{kpis.total}</div><div className="kpi-l">إجمالي البلاغات المجمّعة</div></div>

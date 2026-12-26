@@ -7,11 +7,14 @@ ready for Tippecanoe -> PMTiles. No secrets, no raw reporter PII, no individual 
 Usage:
   python3 pipelines/map_builder/build_daily_pmtiles.py --dry-run
   python3 pipelines/map_builder/build_daily_pmtiles.py --input data/reports_sample.json
-  python3 pipelines/map_builder/build_daily_pmtiles.py --upload-r2  # requires env secrets (never print them)
+  python3 pipelines/map_builder/build_daily_pmtiles.py --upload-supabase-storage  # default (env secrets, never printed)
+  python3 pipelines/map_builder/build_daily_pmtiles.py --upload-r2  # optional future target (disabled by default)
 
 Env (only names; values must come from GitHub Secrets/CI env, never committed):
-  SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (optional for future DB fetch)
-  R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME
+  SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (required for --upload-supabase-storage)
+  SUPABASE_STORAGE_BUCKET (optional, default: ain-el-share3-maps)
+  PMTILES_KEY_PREFIX (optional, default: dar-el-salam)
+  R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME (future R2 option)
 """
 from __future__ import annotations
 
@@ -21,6 +24,8 @@ import hashlib
 import json
 import math
 import os
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -318,6 +323,68 @@ def _env(name: str) -> str:
     return (os.environ.get(name) or "").strip()
 
 
+def _content_type(path: Path) -> str:
+    return {
+        ".json": "application/json",
+        ".geojson": "application/geo+json",
+        ".pmtiles": "application/octet-stream",
+        ".txt": "text/plain; charset=utf-8",
+    }.get(path.suffix.lower(), "application/octet-stream")
+
+
+def maybe_upload_to_supabase_storage(out_dir: Path, files: dict[str, Path]) -> dict[str, str]:
+    """Upload aggregated map artifacts to the public Supabase Storage bucket.
+
+    Uses only stdlib (no extra CI dependencies). Credentials stay in env and are never printed.
+    """
+    required = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]
+    missing = [k for k in required if not _env(k)]
+    if missing:
+        raise RuntimeError(
+            "Missing required Supabase Storage env vars: " + ", ".join(missing) + ". "
+            "Set them via GitHub Secrets/CI env; do not commit secrets."
+        )
+
+    base_url = _env("SUPABASE_URL").rstrip("/")
+    service_key = _env("SUPABASE_SERVICE_ROLE_KEY")
+    bucket = _env("SUPABASE_STORAGE_BUCKET") or "ain-el-share3-maps"
+    prefix = (_env("PMTILES_KEY_PREFIX") or "dar-el-salam").strip("/")
+    date_tag = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+
+    uploads: dict[str, str] = {}
+    for label, path in files.items():
+        if not path.exists():
+            continue
+        payload = path.read_bytes()
+        content_type = _content_type(path)
+        keys = [f"{prefix}/{date_tag}/{path.name}", f"{prefix}/latest/{path.name}"]
+        for key in keys:
+            url = f"{base_url}/storage/v1/object/{bucket}/{key}"
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                method="POST",
+                headers={
+                    "apikey": service_key,
+                    "Authorization": "Bearer " + service_key,
+                    "Content-Type": content_type,
+                    "x-upsert": "true",
+                },
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    resp.read()
+            except urllib.error.HTTPError as e:
+                raise RuntimeError(
+                    f"Supabase Storage upload failed for {label} ({path.name}) with HTTP {e.code}; "
+                    "verify SUPABASE_STORAGE_BUCKET is public and env secrets are valid (no secrets printed)."
+                ) from None
+            except urllib.error.URLError:
+                raise RuntimeError(f"Supabase Storage upload failed for {label} ({path.name}): network error") from None
+        uploads[label] = f"{base_url}/storage/v1/object/public/{bucket}/{prefix}/latest/{path.name}"
+    return uploads
+
+
 def maybe_upload_to_r2(out_dir: Path, files: dict[str, Path]) -> dict[str, str]:
     """Upload generated files to Cloudflare R2 (S3-compatible). Never prints secrets."""
     required = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET_NAME"]
@@ -368,7 +435,8 @@ def main() -> int:
     ap.add_argument("--input", help="JSON file with reports list (optional)")
     ap.add_argument("--out-dir", default=str(DEFAULT_OUT))
     ap.add_argument("--dry-run", action="store_true", help="Do not write files; validate config/aggregation only")
-    ap.add_argument("--upload-r2", action="store_true", help="Upload generated artifacts to Cloudflare R2 (requires R2_* env vars).")
+    ap.add_argument("--upload-supabase-storage", action="store_true", help="Upload artifacts to public Supabase Storage bucket (default target).")
+    ap.add_argument("--upload-r2", action="store_true", help="Optional future target: upload artifacts to Cloudflare R2 (requires R2_* env vars).")
     args = ap.parse_args()
 
     cfg = load_config(Path(args.config))
@@ -401,14 +469,21 @@ def main() -> int:
         print(f"wrote_{name}={p}")
     print("tippecanoe_ready=true")
 
-    do_upload = args.upload_r2 or _env("UPLOAD_R2") == "1"
-    if do_upload:
+    do_supabase = args.upload_supabase_storage or _env("UPLOAD_SUPABASE_STORAGE") == "1"
+    do_r2 = args.upload_r2 or _env("UPLOAD_R2") == "1"
+
+    if do_supabase:
+        uploads = maybe_upload_to_supabase_storage(Path(args.out_dir), paths)
+        print(f"supabase_storage_upload=ok files={len(uploads)}")
+        for label, public_url in uploads.items():
+            print(f"uploaded_{label}={public_url}")
+    elif do_r2:
         uploads = maybe_upload_to_r2(Path(args.out_dir), paths)
         print(f"r2_upload=ok files={len(uploads)}")
         for label in uploads:
             print(f"uploaded_{label}=true")
     else:
-        print("r2_upload=skipped (set --upload-r2 and R2 secrets in CI to enable)")
+        print("upload=skipped (set --upload-supabase-storage with SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY)")
     return 0
 
 

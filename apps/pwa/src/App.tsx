@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONTACTS, OUT_OF_SCOPE, SECTORS } from './data';
 import { config } from './config';
+import { fetchMapsManifest } from './maps';
 import { listReports, saveReport } from './outbox';
 import { stripExifToDataUrl } from './exif';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
@@ -37,6 +38,7 @@ export default function App() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [queue, setQueue] = useState<OutboxReport[]>([]);
   const [notice, setNotice] = useState<string>('');
+  const [mapsKMin, setMapsKMin] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<any>(null);
@@ -47,6 +49,7 @@ export default function App() {
     window.addEventListener('online', on);
     window.addEventListener('offline', off);
     void refreshQueue();
+    void fetchMapsManifest().then((m) => { if (m) setMapsKMin(m.k_anonymity ?? 3); });
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
   }, []);
 
@@ -173,6 +176,11 @@ export default function App() {
           </div>
         )}
         {notice && <div className="notice" role="status" aria-live="polite">{notice}</div>}
+        {mapsKMin !== null && (
+          <div className="notice" role="status">
+            خريطة دار السلام المجمّعة متاحة (k-anonymity ≥ {mapsKMin}) — بدون بيانات شخصية أو نقاط فردية.
+          </div>
+        )}
 
         {view === 'home' && (
           <section aria-label="الرئيسية">

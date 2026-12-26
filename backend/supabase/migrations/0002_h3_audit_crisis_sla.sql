@@ -1,7 +1,9 @@
 -- 0002_h3_audit_crisis_sla.sql
--- Ain El Share3 (Dar El Salam) — H3 aggregation, hash-chained audit, crisis mode, SLA/stress engine
--- Depends conceptually on 0001 baseline; written defensively with IF NOT EXISTS / ADD COLUMN IF NOT EXISTS.
--- Privacy: no PII in public views; k-anonymity >= 3; reporter identifiers stored as hashes only.
+-- Ain El Share3 (Dar El Salam) — additive layer on 0001_initial_schema.sql:
+-- H3 aggregation, SHA-256 hash-chained append-only audit, crisis mode,
+-- dynamic SLA/time-decay priority engine, CSSI stress index, strict RLS.
+-- Privacy: no PII in public views; k-anonymity >= 3; reporter identifiers are hashes only.
+-- Idempotent: safe to re-run.
 
 BEGIN;
 
@@ -10,7 +12,7 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 -- CREATE EXTENSION IF NOT EXISTS h3; -- enable when h3-pg is available
 
 -- -----------------------------------------------------------------------------
--- Minimal baseline tables (safe if 0001 exists later/different). 
+-- 1) Tenant / administrative reference tables (0002 domain)
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS tenants (
   tenant_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -42,7 +44,7 @@ CREATE TABLE IF NOT EXISTS sectors (
 );
 
 CREATE TABLE IF NOT EXISTS services (
-  service_code TEXT PRIMARY KEY CHECK (service_code IN ('electricity','water','sewage','gas','roads','lighting','waste','other')),
+  service_code TEXT PRIMARY KEY CHECK (service_code IN ('electricity','water','sewage','gas','roads','infra','lighting','waste','other')),
   name_ar TEXT NOT NULL,
   default_sla_hours INTEGER NOT NULL DEFAULT 72
 );
@@ -53,63 +55,55 @@ INSERT INTO services (service_code, name_ar, default_sla_hours) VALUES
   ('sewage','صرف صحي',24),
   ('gas','غاز',4),
   ('roads','طرق',168),
+  ('infra','بنية تحتية',168),
   ('lighting','إنارة',72),
   ('waste','نظافة',48),
   ('other','أخرى',72)
 ON CONFLICT (service_code) DO NOTHING;
 
-CREATE TABLE IF NOT EXISTS reports (
-  report_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id UUID REFERENCES tenants(tenant_id),
-  district_id UUID REFERENCES districts(district_id),
-  sector_id UUID REFERENCES sectors(sector_id),
-  client_generated_id UUID,
-  reporter_hash TEXT, -- SHA-256/salted hash only; NEVER raw PII
-  service_code TEXT REFERENCES services(service_code),
-  status TEXT NOT NULL DEFAULT 'received' CHECK (status IN ('draft','received','under_review','referred','in_progress','resolved','closed','rejected','duplicate')),
-  severity SMALLINT NOT NULL DEFAULT 2 CHECK (severity BETWEEN 1 AND 4),
-  affected_households INTEGER CHECK (affected_households IS NULL OR affected_households BETWEEN 0 AND 5000),
-  description_sanitized TEXT,
-  location_point geometry(Point,4326), -- restricted by RLS; public must not see
-  location_source TEXT NOT NULL DEFAULT 'manual' CHECK (location_source IN ('gps','manual','landmark')),
-  h3_r8 TEXT,
-  h3_r9 TEXT,
-  h3_r10 TEXT,
-  needs_boundary_review BOOLEAN NOT NULL DEFAULT false,
-  sector_resolved BOOLEAN NOT NULL DEFAULT true,
-  cross_district BOOLEAN NOT NULL DEFAULT false,
-  duplicate_of_report_id UUID REFERENCES reports(report_id),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  first_observed_at TIMESTAMPTZ,
-  resolved_at TIMESTAMPTZ,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (tenant_id, client_generated_id)
-);
-
--- Ensure requested columns exist when reports pre-existed.
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS reporter_hash TEXT;
+-- -----------------------------------------------------------------------------
+-- 2) Extend 0001.reports with 0002 operational columns (no rewrite of 0001)
+-- -----------------------------------------------------------------------------
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS district_id UUID REFERENCES districts(district_id);
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS sector_id UUID REFERENCES sectors(sector_id);
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS service_code TEXT REFERENCES services(service_code);
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS h3_r9 TEXT;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS h3_r8 TEXT;
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS needs_boundary_review BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS h3_r10 TEXT;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS client_generated_id UUID;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS duplicate_of_report_id UUID REFERENCES reports(id);
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS needs_boundary_review BOOLEAN;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS sector_resolved BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS cross_district BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE reports ADD COLUMN IF NOT EXISTS affected_households INTEGER;
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS severity SMALLINT NOT NULL DEFAULT 2;
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS service_code TEXT;
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS tenant_id UUID;
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS district_id UUID;
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS sector_id UUID;
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS resolved_at TIMESTAMPTZ;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS severity SMALLINT;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS description_sanitized TEXT;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS location_source TEXT NOT NULL DEFAULT 'manual'
+  CHECK (location_source IN ('gps','manual','landmark'));
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS received_at TIMESTAMPTZ NOT NULL DEFAULT now();
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS first_observed_at TIMESTAMPTZ;
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 
-CREATE INDEX IF NOT EXISTS idx_reports_tenant_time ON reports (tenant_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_reports_h3r9 ON reports (tenant_id, district_id, service_code, h3_r9, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (tenant_id, status, created_at DESC);
+-- Backfill aliases from 0001 columns for existing rows
+UPDATE reports SET created_at = created_at_device WHERE created_at IS NULL;
+UPDATE reports SET client_generated_id = id WHERE client_generated_id IS NULL;
+UPDATE reports SET h3_r9 = h3_r9_cell WHERE h3_r9 IS NULL AND h3_r9_cell IS NOT NULL;
+UPDATE reports SET affected_households = households_affected WHERE affected_households IS NULL;
+UPDATE reports SET needs_boundary_review = (status = 'needs_boundary_review') WHERE needs_boundary_review IS NULL;
+UPDATE reports SET severity = CASE severity_level WHEN 'urgent' THEN 4 WHEN 'medium' THEN 2 ELSE 1 END
+WHERE severity IS NULL;
+UPDATE reports SET service_code = CASE category WHEN 'infra' THEN 'roads' ELSE category END
+WHERE service_code IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_reports_tenant_time_2 ON reports (tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reports_h3r9_2 ON reports (tenant_id, district_id, service_code, h3_r9, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_reports_status_2 ON reports (tenant_id, status, created_at DESC);
 
 -- Personal contact data isolated (never exposed to public/moderator/expert)
 CREATE TABLE IF NOT EXISTS reporter_contacts (
   reporter_contact_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  report_id UUID NOT NULL UNIQUE REFERENCES reports(report_id) ON DELETE CASCADE,
+  report_id UUID NOT NULL UNIQUE REFERENCES reports(id) ON DELETE CASCADE,
   tenant_id UUID NOT NULL REFERENCES tenants(tenant_id),
   phone_encrypted BYTEA,            -- encrypted at rest/app layer
   contact_channel TEXT CHECK (contact_channel IN ('sms','whatsapp','voice','none')),
@@ -117,31 +111,32 @@ CREATE TABLE IF NOT EXISTS reporter_contacts (
 );
 
 -- -----------------------------------------------------------------------------
--- Hash-chained audit log (append-only) for reports + sensitive events
+-- 3) Hash-chained append-only audit log (extends 0001.report_audit_log)
 -- -----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS report_audit_log (
-  audit_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id UUID NOT NULL,
-  district_id UUID,
-  report_id UUID REFERENCES reports(report_id) ON DELETE RESTRICT,
-  stream_key TEXT NOT NULL, -- e.g. report:<uuid>
-  seq_no BIGINT NOT NULL,
-  event_type TEXT NOT NULL CHECK (event_type IN (
-    'report_created','report_updated','report_merged','status_changed','expert_decision',
-    'crisis_activated','crisis_resolved','role_changed','export_generated','contact_accessed'
-  )),
-  actor_role TEXT NOT NULL CHECK (actor_role IN ('citizen','artisan','expert','moderator','authority','admin','auditor','system')),
-  actor_subject_hash TEXT, -- hash only
-  payload_json JSONB NOT NULL DEFAULT '{}'::jsonb, -- sanitized, no PII
-  prev_event_hash CHAR(64),
-  event_hash CHAR(64) NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CONSTRAINT uq_report_audit_stream_seq UNIQUE (tenant_id, stream_key, seq_no),
-  CONSTRAINT uq_report_audit_hash UNIQUE (tenant_id, stream_key, event_hash)
-);
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS tenant_id TEXT NOT NULL DEFAULT 'cairo_dar_el_salam';
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS district_id UUID;
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS stream_key TEXT;
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS seq_no BIGINT;
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS event_type TEXT;
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS actor_subject_hash TEXT;
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS payload_json JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS prev_event_hash CHAR(64);
+ALTER TABLE report_audit_log ADD COLUMN IF NOT EXISTS event_hash CHAR(64);
 
-CREATE INDEX IF NOT EXISTS idx_report_audit_report ON report_audit_log (tenant_id, report_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_report_audit_stream ON report_audit_log (tenant_id, stream_key, seq_no);
+UPDATE report_audit_log SET stream_key = 'report:' || report_id::text WHERE stream_key IS NULL OR stream_key = '';
+UPDATE report_audit_log SET seq_no = seq WHERE seq_no IS NULL;
+UPDATE report_audit_log SET event_type = action WHERE event_type IS NULL;
+UPDATE report_audit_log SET payload_json = payload WHERE payload_json = '{}'::jsonb AND payload IS NOT NULL;
+UPDATE report_audit_log SET prev_event_hash = LEFT(prev_hash, 64)::char(64) WHERE prev_event_hash IS NULL;
+UPDATE report_audit_log SET event_hash = LEFT(entry_hash, 64)::char(64) WHERE event_hash IS NULL;
+
+ALTER TABLE report_audit_log ALTER COLUMN stream_key SET NOT NULL;
+ALTER TABLE report_audit_log ALTER COLUMN event_type SET NOT NULL;
+ALTER TABLE report_audit_log ALTER COLUMN event_hash SET NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_report_audit_stream_seq ON report_audit_log (tenant_id, stream_key, seq_no);
+CREATE INDEX IF NOT EXISTS idx_report_audit_report_2 ON report_audit_log (tenant_id, report_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_report_audit_stream_2 ON report_audit_log (tenant_id, stream_key, seq_no);
 
 -- Append-only guard
 CREATE OR REPLACE FUNCTION prevent_report_audit_mutation() RETURNS trigger
@@ -158,7 +153,7 @@ FOR EACH ROW EXECUTE FUNCTION prevent_report_audit_mutation();
 
 -- SHA-256 hash computation
 CREATE OR REPLACE FUNCTION compute_report_audit_hash(
-  p_tenant_id UUID,
+  p_tenant_id TEXT,
   p_stream_key TEXT,
   p_seq_no BIGINT,
   p_event_type TEXT,
@@ -175,7 +170,7 @@ AS $$
   SELECT encode(
     digest(
       concat_ws('|',
-        p_tenant_id::text,
+        COALESCE(p_tenant_id,''),
         p_stream_key,
         p_seq_no::text,
         p_event_type,
@@ -205,9 +200,15 @@ BEGIN
   IF NEW.created_at IS NULL THEN
     NEW.created_at := now();
   END IF;
+  IF NEW.tenant_id IS NULL OR NEW.tenant_id = '' THEN
+    NEW.tenant_id := 'cairo_dar_el_salam';
+  END IF;
+  IF NEW.event_type IS NULL OR NEW.event_type = '' THEN
+    NEW.event_type := COALESCE(NEW.action, 'report_created');
+  END IF;
 
   -- Serialize per stream
-  PERFORM pg_advisory_xact_lock(hashtext(NEW.tenant_id::text || ':' || NEW.stream_key));
+  PERFORM pg_advisory_xact_lock(hashtext(NEW.tenant_id || ':' || NEW.stream_key));
 
   SELECT a.event_hash, a.seq_no INTO v_prev_hash, v_seq
   FROM report_audit_log a
@@ -221,6 +222,12 @@ BEGIN
     NEW.tenant_id, NEW.stream_key, NEW.seq_no, NEW.event_type, NEW.actor_role,
     NEW.actor_subject_hash, NEW.report_id, NEW.payload_json, NEW.prev_event_hash, NEW.created_at
   );
+
+  -- Keep 0001 legacy audit columns consistent
+  NEW.action := NEW.event_type;
+  NEW.payload := NEW.payload_json;
+  NEW.prev_hash := COALESCE(NEW.prev_event_hash::text, '');
+  NEW.entry_hash := NEW.event_hash::text;
   RETURN NEW;
 END;
 $$;
@@ -230,15 +237,16 @@ CREATE TRIGGER trg_report_audit_set_hash
 BEFORE INSERT ON report_audit_log
 FOR EACH ROW EXECUTE FUNCTION report_audit_set_hash();
 
--- Verification function
-CREATE OR REPLACE FUNCTION verify_audit_chain(p_tenant_id UUID, p_stream_key TEXT)
+-- Verification functions (default args allow verify_audit_chain())
+CREATE OR REPLACE FUNCTION verify_audit_chain(p_tenant_id TEXT DEFAULT NULL, p_stream_key TEXT DEFAULT NULL)
 RETURNS TABLE(seq_no BIGINT, ok BOOLEAN, expected_hash CHAR(64), stored_hash CHAR(64), prev_hash CHAR(64))
 LANGUAGE sql
 AS $$
   WITH ordered AS (
     SELECT e.*, LAG(e.event_hash) OVER (ORDER BY e.seq_no) AS calc_prev
     FROM report_audit_log e
-    WHERE e.tenant_id = p_tenant_id AND e.stream_key = p_stream_key
+    WHERE (p_tenant_id IS NULL OR e.tenant_id = p_tenant_id)
+      AND (p_stream_key IS NULL OR e.stream_key = p_stream_key)
   )
   SELECT
     o.seq_no,
@@ -259,21 +267,20 @@ AS $$
   ORDER BY o.seq_no;
 $$;
 
--- Convenience: verify whole tenant (summary)
-CREATE OR REPLACE FUNCTION verify_audit_chain_tenant(p_tenant_id UUID)
+CREATE OR REPLACE FUNCTION verify_audit_chain_tenant(p_tenant_id TEXT DEFAULT NULL)
 RETURNS TABLE(stream_key TEXT, total_events BIGINT, invalid_events BIGINT)
 LANGUAGE sql AS $$
   SELECT s.stream_key,
          COUNT(*)::bigint AS total_events,
          COUNT(*) FILTER (WHERE NOT v.ok)::bigint AS invalid_events
-  FROM (SELECT DISTINCT stream_key FROM report_audit_log WHERE tenant_id = p_tenant_id) s
+  FROM (SELECT DISTINCT e.stream_key FROM report_audit_log e WHERE p_tenant_id IS NULL OR e.tenant_id = p_tenant_id) s
   JOIN LATERAL verify_audit_chain(p_tenant_id, s.stream_key) v ON true
   GROUP BY s.stream_key
   ORDER BY invalid_events DESC, s.stream_key;
 $$;
 
 -- -----------------------------------------------------------------------------
--- Auto-audit on report inserts / status changes
+-- 4) Auto-audit on report inserts / status changes
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION audit_report_insert() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -283,17 +290,17 @@ BEGIN
   ) VALUES (
     NEW.tenant_id,
     NEW.district_id,
-    NEW.report_id,
-    'report:' || NEW.report_id::text,
+    NEW.id,
+    'report:' || NEW.id::text,
     'report_created',
     'citizen',
     NEW.reporter_hash,
     jsonb_build_object(
-      'service_code', NEW.service_code,
+      'service_code', COALESCE(NEW.service_code, NEW.category),
       'status', NEW.status,
-      'severity', NEW.severity,
-      'h3_r9', NEW.h3_r9,
-      'needs_boundary_review', NEW.needs_boundary_review
+      'severity', COALESCE(NEW.severity, 2),
+      'h3_r9', COALESCE(NEW.h3_r9, NEW.h3_r9_cell),
+      'needs_boundary_review', COALESCE(NEW.needs_boundary_review, false)
     )
   );
   RETURN NEW;
@@ -314,10 +321,10 @@ BEGIN
     ) VALUES (
       NEW.tenant_id,
       NEW.district_id,
-      NEW.report_id,
-      'report:' || NEW.report_id::text,
+      NEW.id,
+      'report:' || NEW.id::text,
       'status_changed',
-      COALESCE(current_setting('app.role', true), 'system'),
+      COALESCE(NULLIF(current_setting('app.role', true), ''), 'system'),
       COALESCE(current_setting('app.subject_hash', true), NULL),
       jsonb_build_object('from', OLD.status, 'to', NEW.status)
     );
@@ -332,7 +339,7 @@ AFTER UPDATE ON reports
 FOR EACH ROW EXECUTE FUNCTION audit_report_status_change();
 
 -- -----------------------------------------------------------------------------
--- Crisis events (major incidents) + H3 aggregation + k-anonymity
+-- 5) Crisis events (major incidents) + H3 aggregation + k-anonymity
 -- -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS crisis_events (
   crisis_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -365,13 +372,13 @@ CREATE TABLE IF NOT EXISTS crisis_affected_confirmations (
   crisis_id UUID NOT NULL REFERENCES crisis_events(crisis_id) ON DELETE CASCADE,
   tenant_id UUID NOT NULL REFERENCES tenants(tenant_id),
   day_bucket DATE NOT NULL DEFAULT (CURRENT_DATE),
-  device_pseudonym_hash CHAR(64) NOT NULL, -- H(crisis_id + device_pseudonym + day_salt) or hashed device pseudonym
+  device_pseudonym_hash CHAR(64) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (crisis_id, device_pseudonym_hash, day_bucket) -- idempotent per device/day
 );
 
 CREATE TABLE IF NOT EXISTS street_profiles (
-  street_id UUID PRIMARY KEY, -- references streets.street_id when available
+  street_id UUID PRIMARY KEY,
   tenant_id UUID NOT NULL REFERENCES tenants(tenant_id),
   district_id UUID NOT NULL REFERENCES districts(district_id),
   street_name_ar TEXT,
@@ -380,7 +387,6 @@ CREATE TABLE IF NOT EXISTS street_profiles (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Increment aggregate counter when a unique confirmation arrives
 CREATE OR REPLACE FUNCTION crisis_confirmation_bump() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -402,20 +408,19 @@ CREATE OR REPLACE VIEW v_h3_crisis_aggregation AS
 SELECT
   r.tenant_id,
   r.district_id,
-  r.h3_r9,
-  r.service_code,
+  COALESCE(r.h3_r9, r.h3_r9_cell) AS h3_r9,
+  COALESCE(r.service_code, r.category) AS service_code,
   COUNT(*)::int AS reports_2h,
   COUNT(DISTINCT r.reporter_hash)::int AS distinct_reporters_2h,
-  AVG(CASE WHEN r.status NOT IN ('rejected','duplicate') THEN 1 ELSE 0 END)::numeric(4,3) AS trusted_signal_ratio,
+  AVG(CASE WHEN r.status NOT IN ('rejected','closed') THEN 1 ELSE 0 END)::numeric(4,3) AS trusted_signal_ratio,
   (COUNT(DISTINCT r.reporter_hash) >= 3 AND COUNT(*) >= 3) AS k_anonymity_ok
 FROM reports r
 WHERE r.created_at >= now() - interval '2 hours'
   AND r.duplicate_of_report_id IS NULL
-  AND r.h3_r9 IS NOT NULL
-  AND r.needs_boundary_review = false
-GROUP BY r.tenant_id, r.district_id, r.h3_r9, r.service_code;
+  AND COALESCE(r.h3_r9, r.h3_r9_cell) IS NOT NULL
+  AND COALESCE(r.needs_boundary_review, false) = false
+GROUP BY r.tenant_id, r.district_id, COALESCE(r.h3_r9, r.h3_r9_cell), COALESCE(r.service_code, r.category);
 
--- Candidate detection (does not expose raw rows; to be used by service role)
 CREATE OR REPLACE VIEW v_crisis_candidates AS
 SELECT *
 FROM v_h3_crisis_aggregation
@@ -427,7 +432,6 @@ WHERE k_anonymity_ok = true
     OR (service_code = 'gas' AND reports_2h >= 5)
   );
 
--- Public-safe crisis card view (no PII, only aggregated scope)
 CREATE OR REPLACE VIEW v_public_crisis_cards AS
 SELECT
   c.crisis_id,
@@ -446,15 +450,15 @@ WHERE c.status IN ('active','escalated','contained')
   AND c.k_anonymity_ok = true;
 
 -- -----------------------------------------------------------------------------
--- SLA / dynamic priority engine
+-- 6) SLA / dynamic priority engine
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION calculate_dynamic_priority(
   p_affected_households INTEGER,
-  p_safety_risk SMALLINT,
+  p_safety_risk INTEGER,
   p_created_at TIMESTAMPTZ,
   p_sla_hours INTEGER,
-  p_repeat_ratio NUMERIC DEFAULT 0, -- 0..1
-  p_proximity NUMERIC DEFAULT 0,   -- 0..1
+  p_repeat_ratio NUMERIC DEFAULT 0,
+  p_proximity NUMERIC DEFAULT 0,
   p_volume INTEGER DEFAULT 1
 ) RETURNS TABLE(priority_score NUMERIC(6,2), priority_level TEXT)
 LANGUAGE sql
@@ -492,15 +496,15 @@ $$;
 
 CREATE OR REPLACE VIEW v_report_priority_sla AS
 SELECT
-  r.report_id,
+  r.id AS report_id,
   r.tenant_id,
   r.district_id,
   r.sector_id,
-  r.service_code,
+  COALESCE(r.service_code, r.category) AS service_code,
   r.status,
-  r.severity,
-  r.affected_households,
-  r.h3_r9,
+  COALESCE(r.severity, 2) AS severity,
+  COALESCE(r.affected_households, r.households_affected) AS affected_households,
+  COALESCE(r.h3_r9, r.h3_r9_cell) AS h3_r9,
   r.created_at,
   COALESCE(s.default_sla_hours, 72) AS sla_hours,
   ROUND((EXTRACT(EPOCH FROM (now() - r.created_at))/3600.0)::numeric, 2) AS open_hours,
@@ -508,10 +512,10 @@ SELECT
   p.priority_score,
   p.priority_level
 FROM reports r
-LEFT JOIN services s ON s.service_code = r.service_code
+LEFT JOIN services s ON s.service_code = COALESCE(r.service_code, r.category)
 LEFT JOIN LATERAL calculate_dynamic_priority(
-  r.affected_households,
-  r.severity,
+  COALESCE(r.affected_households, r.households_affected),
+  COALESCE(r.severity, 2),
   r.created_at,
   COALESCE(s.default_sla_hours, 72),
   0::numeric,
@@ -521,26 +525,26 @@ LEFT JOIN LATERAL calculate_dynamic_priority(
 WHERE r.duplicate_of_report_id IS NULL;
 
 -- -----------------------------------------------------------------------------
--- Composite Street Stress Index (CSSI) - aggregated, k-anonymity guarded
+-- 7) Composite Street Stress Index (CSSI) - aggregated, k-anonymity guarded
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW v_street_stress_index AS
 WITH base AS (
   SELECT
     r.tenant_id,
     r.district_id,
-    COALESCE(r.sector_id::text, 'unknown') AS street_group_id, -- replace with street_id when available
+    COALESCE(r.sector_id::text, COALESCE(r.h3_r9, r.h3_r9_cell), 'unknown') AS street_group_id,
     date_trunc('month', r.created_at) AS month_bucket,
-    COUNT(*) FILTER (WHERE r.service_code = 'sewage')::float AS sewage_cnt,
-    COUNT(*) FILTER (WHERE r.service_code = 'water')::float AS water_cnt,
-    COUNT(*) FILTER (WHERE r.service_code = 'electricity')::float AS electric_cnt,
-    COUNT(*) FILTER (WHERE r.service_code = 'gas')::float AS gas_cnt,
-    COUNT(*) FILTER (WHERE r.service_code IN ('roads','lighting'))::float AS mobility_cnt,
+    COUNT(*) FILTER (WHERE COALESCE(r.service_code, r.category) = 'sewage')::float AS sewage_cnt,
+    COUNT(*) FILTER (WHERE COALESCE(r.service_code, r.category) = 'water')::float AS water_cnt,
+    COUNT(*) FILTER (WHERE COALESCE(r.service_code, r.category) IN ('electricity'))::float AS electric_cnt,
+    COUNT(*) FILTER (WHERE COALESCE(r.service_code, r.category) = 'gas')::float AS gas_cnt,
+    COUNT(*) FILTER (WHERE COALESCE(r.service_code, r.category) IN ('roads','infra','lighting','waste'))::float AS mobility_cnt,
     AVG(GREATEST(0, EXTRACT(EPOCH FROM (COALESCE(r.resolved_at, now()) - r.created_at))/3600.0 - COALESCE(s.default_sla_hours,72)))::float AS avg_breach_hours,
     COUNT(DISTINCT r.reporter_hash)::int AS reporters
   FROM reports r
-  LEFT JOIN services s ON s.service_code = r.service_code
+  LEFT JOIN services s ON s.service_code = COALESCE(r.service_code, r.category)
   WHERE r.duplicate_of_report_id IS NULL
-    AND r.needs_boundary_review = false
+    AND COALESCE(r.needs_boundary_review, false) = false
   GROUP BY 1,2,3,4
 ),
 norm AS (
@@ -583,15 +587,17 @@ FROM scored
 WHERE reporters >= 3; -- k-anonymity guard
 
 -- -----------------------------------------------------------------------------
--- RLS: prevent leakage of reporter_hash / personal contacts
+-- 8) RLS: prevent leakage of reporter_hash / personal contacts
 -- -----------------------------------------------------------------------------
 ALTER TABLE reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE administrative_zones ENABLE ROW LEVEL SECURITY;
+ALTER TABLE streets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE authorities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reporter_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE report_audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE crisis_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE crisis_affected_confirmations ENABLE ROW LEVEL SECURITY;
 
--- drop old permissive policies if names collide
 DROP POLICY IF EXISTS tenant_isolation ON reports;
 DROP POLICY IF EXISTS reports_public_insert ON reports;
 DROP POLICY IF EXISTS reports_citizen_select_own ON reports;
@@ -605,7 +611,6 @@ DROP POLICY IF EXISTS crisis_public_read ON crisis_events;
 DROP POLICY IF EXISTS crisis_ops_write ON crisis_events;
 DROP POLICY IF EXISTS crisis_confirm_insert ON crisis_affected_confirmations;
 
--- Reports: citizens can insert; select only own rows by subject hash; ops can select sanitized via role (service layer should prefer views)
 CREATE POLICY reports_public_insert ON reports
 FOR INSERT
 WITH CHECK (
@@ -625,20 +630,19 @@ CREATE POLICY reports_ops_select ON reports
 FOR SELECT
 USING (
   current_setting('app.role', true) IN ('moderator','authority','expert','admin','auditor','service_role')
-  AND (current_setting('app.tenant_id', true) = '' OR tenant_id = current_setting('app.tenant_id', true)::uuid)
+  AND (current_setting('app.tenant_id', true) = '' OR tenant_id = current_setting('app.tenant_id', true))
 );
 
 CREATE POLICY reports_ops_update ON reports
 FOR UPDATE
 USING (
   current_setting('app.role', true) IN ('moderator','authority','admin','service_role')
-  AND (current_setting('app.tenant_id', true) = '' OR tenant_id = current_setting('app.tenant_id', true)::uuid)
+  AND (current_setting('app.tenant_id', true) = '' OR tenant_id = current_setting('app.tenant_id', true))
 )
 WITH CHECK (
-  (current_setting('app.tenant_id', true) = '' OR tenant_id = current_setting('app.tenant_id', true)::uuid)
+  (current_setting('app.tenant_id', true) = '' OR tenant_id = current_setting('app.tenant_id', true))
 );
 
--- Reporter contacts: admin only (and service role)
 CREATE POLICY reporter_contacts_admin_only ON reporter_contacts
 FOR SELECT
 USING (current_setting('app.role', true) IN ('admin','service_role'));
@@ -647,7 +651,6 @@ CREATE POLICY reporter_contacts_admin_insert ON reporter_contacts
 FOR INSERT
 WITH CHECK (current_setting('app.role', true) IN ('admin','service_role','citizen','anon','authenticated',''));
 
--- Audit log: admin/auditor read; service role insert
 CREATE POLICY audit_admin_read ON report_audit_log
 FOR SELECT
 USING (current_setting('app.role', true) IN ('admin','auditor','service_role'));
@@ -656,7 +659,6 @@ CREATE POLICY audit_system_insert ON report_audit_log
 FOR INSERT
 WITH CHECK (current_setting('app.role', true) IN ('admin','moderator','authority','system','service_role','citizen','anon','authenticated',''));
 
--- Crisis: public can read active/contained via view (RLS on base allows active rows), ops can manage
 CREATE POLICY crisis_public_read ON crisis_events
 FOR SELECT
 USING (status IN ('active','escalated','contained','resolved') AND k_anonymity_ok = true);
@@ -673,28 +675,29 @@ WITH CHECK (true);
 -- Safe public projections (exclude reporter_hash and exact personal location)
 CREATE OR REPLACE VIEW v_reports_public_safe AS
 SELECT
-  report_id,
-  tenant_id,
-  district_id,
-  sector_id,
-  service_code,
-  status,
-  severity,
-  affected_households,
-  h3_r9,
-  date_trunc('hour', created_at) AS created_hour,
-  COALESCE(resolved_at, NULL) AS resolved_at,
-  needs_boundary_review
-FROM reports
-WHERE duplicate_of_report_id IS NULL;
+  r.id AS report_id,
+  r.tenant_id,
+  r.district_id,
+  r.sector_id,
+  COALESCE(r.service_code, r.category) AS service_code,
+  r.status,
+  COALESCE(r.severity, 2) AS severity,
+  COALESCE(r.affected_households, r.households_affected) AS affected_households,
+  COALESCE(r.h3_r9, r.h3_r9_cell) AS h3_r9,
+  date_trunc('hour', r.created_at) AS created_hour,
+  r.resolved_at,
+  COALESCE(r.needs_boundary_review, false) AS needs_boundary_review
+FROM reports r
+WHERE r.duplicate_of_report_id IS NULL;
 
 REVOKE ALL ON TABLE reports FROM anon, authenticated;
 REVOKE ALL ON TABLE reporter_contacts FROM anon, authenticated;
 REVOKE ALL ON TABLE report_audit_log FROM anon, authenticated;
+REVOKE ALL ON TABLE crisis_affected_confirmations FROM anon, authenticated;
 GRANT SELECT ON v_reports_public_safe TO anon, authenticated;
 GRANT SELECT ON v_public_crisis_cards TO anon, authenticated;
 GRANT SELECT ON v_street_stress_index TO anon, authenticated;
+GRANT SELECT ON v_street_service_summary TO anon, authenticated;
 GRANT INSERT ON reports TO anon, authenticated;
-GRANT INSERT ON crisis_affected_confirmations TO anon, authenticated;
 
 COMMIT;

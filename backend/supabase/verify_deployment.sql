@@ -27,10 +27,10 @@ SELECT table_schema, table_name
 FROM information_schema.tables
 WHERE table_schema = 'public'
   AND table_name IN (
-    'tenants','districts','sectors','authorities','service_catalog',
-    'reports','report_audit_log','street_daily_metrics',
-    'crisis_events','crisis_confirmations','crisis_event_metrics','crisis_status_log',
-    'reporter_contacts'
+    'administrative_zones','streets','authorities','authority_directory',
+    'reports','report_audit_log','reporter_contacts',
+    'tenants','districts','sectors','services',
+    'crisis_events','crisis_affected_confirmations','street_profiles'
   )
 ORDER BY table_name;
 
@@ -39,10 +39,10 @@ DECLARE missing text;
 BEGIN
   SELECT string_agg(req, ', ') INTO missing
   FROM (VALUES
-    ('tenants'),('districts'),('sectors'),('authorities'),('service_catalog'),
-    ('reports'),('report_audit_log'),('street_daily_metrics'),
-    ('crisis_events'),('crisis_confirmations'),('crisis_event_metrics'),('crisis_status_log'),
-    ('reporter_contacts')
+    ('administrative_zones'),('streets'),('authorities'),('authority_directory'),
+    ('reports'),('report_audit_log'),('reporter_contacts'),
+    ('tenants'),('districts'),('sectors'),('services'),
+    ('crisis_events'),('crisis_affected_confirmations'),('street_profiles')
   ) AS r(req)
   WHERE NOT EXISTS (
     SELECT 1 FROM information_schema.tables t
@@ -63,10 +63,27 @@ WHERE table_schema = 'public'
   )
 ORDER BY table_name;
 
+DO $$
+DECLARE missing text;
+BEGIN
+  SELECT string_agg(req, ', ') INTO missing
+  FROM (VALUES
+    ('v_street_service_summary'),('v_street_stress_index'),('v_report_priority_sla'),
+    ('v_h3_crisis_aggregation'),('v_crisis_candidates'),('v_public_crisis_cards'),('v_reports_public_safe')
+  ) AS r(req)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM information_schema.views v
+    WHERE v.table_schema='public' AND v.table_name=r.req
+  );
+  IF missing IS NOT NULL THEN
+    RAISE EXCEPTION 'Missing required views: %', missing;
+  END IF;
+END $$;
+
 -- 4) RLS enabled on sensitive tables
 SELECT relname AS table_name, relrowsecurity AS rls_enabled, relforcerowsecurity AS rls_forced
 FROM pg_class
-WHERE relname IN ('reports','reporter_contacts','report_audit_log','street_daily_metrics','crisis_confirmations','authorities')
+WHERE relname IN ('reports','reporter_contacts','report_audit_log','administrative_zones','streets','authorities','crisis_events','crisis_affected_confirmations')
 ORDER BY relname;
 
 DO $$
@@ -74,7 +91,7 @@ DECLARE bad text;
 BEGIN
   SELECT string_agg(relname, ', ') INTO bad
   FROM pg_class
-  WHERE relname IN ('reports','reporter_contacts','report_audit_log','street_daily_metrics','crisis_confirmations')
+  WHERE relname IN ('reports','reporter_contacts','report_audit_log','administrative_zones','streets','authorities','crisis_events','crisis_affected_confirmations')
     AND relrowsecurity = false;
   IF bad IS NOT NULL THEN
     RAISE EXCEPTION 'RLS is NOT enabled on sensitive tables: %', bad;
@@ -86,41 +103,50 @@ SELECT table_name, privilege_type, grantee
 FROM information_schema.role_table_grants
 WHERE table_schema='public'
   AND grantee IN ('anon','public')
-  AND table_name IN ('reports','reporter_contacts','report_audit_log','crisis_confirmations')
+  AND table_name IN ('reports','reporter_contacts','report_audit_log','crisis_affected_confirmations')
 ORDER BY table_name, grantee, privilege_type;
 
--- reporter_hash column should not be selectable by anon via direct reports table (RLS + no grant expected)
 SELECT has_table_privilege('anon', 'public.reports', 'SELECT') AS anon_can_select_reports,
        has_table_privilege('anon', 'public.reporter_contacts', 'SELECT') AS anon_can_select_reporter_contacts,
        has_table_privilege('anon', 'public.report_audit_log', 'SELECT') AS anon_can_select_audit_log,
-       has_table_privilege('anon', 'public.v_reports_public_safe', 'SELECT') AS anon_can_select_public_safe_view;
+       has_table_privilege('anon', 'public.v_reports_public_safe', 'SELECT') AS anon_can_select_public_safe_view,
+       has_table_privilege('anon', 'public.v_street_service_summary', 'SELECT') AS anon_can_select_street_summary;
+
+DO $$
+BEGIN
+  IF has_table_privilege('anon', 'public.reporter_contacts', 'SELECT')
+     OR has_table_privilege('anon', 'public.report_audit_log', 'SELECT')
+     OR has_table_privilege('anon', 'public.reports', 'SELECT') THEN
+    RAISE EXCEPTION 'RLS/GRANT failure: anon has direct SELECT on sensitive tables';
+  END IF;
+END $$;
 
 -- 6) Audit chain integrity function exists and runs
 SELECT proname FROM pg_proc WHERE proname IN ('verify_audit_chain','verify_audit_chain_tenant') ORDER BY proname;
 SELECT * FROM verify_audit_chain() LIMIT 1;
 
 -- 7) Seeded authorities / hotlines exist (Dar El Salam)
-SELECT code, name_ar, emergency_phone, escalation_phone, is_active
-FROM authorities
-WHERE code IN ('electricity','water','sewage','gas_emergency','gas_complaints_billing','unified_gov_complaints','cairo_operations','dar_el_salam_district')
-ORDER BY code;
+SELECT service_code, name_ar, phone_primary, phones_extra, is_emergency
+FROM authority_directory
+WHERE phone_primary IN ('121','125','175','129','16528','17169','19220','19129','0225272350')
+   OR '23912136' = ANY(phones_extra)
+ORDER BY phone_primary;
 
 DO $$
 DECLARE cnt int;
 BEGIN
-  SELECT COUNT(*) INTO cnt
-  FROM authorities
-  WHERE emergency_phone IN ('121','125','175','129','16528','17169')
-     OR escalation_phone IN ('0225272350','23912136');
-  IF cnt < 6 THEN
-    RAISE EXCEPTION 'Expected seeded authorities/hotlines missing (found % matching rows).', cnt;
+  SELECT COUNT(DISTINCT phone_primary) INTO cnt
+  FROM authority_directory
+  WHERE phone_primary IN ('121','125','175','129','16528','17169','19220','19129','0225272350','23912136');
+  IF cnt < 10 THEN
+    RAISE EXCEPTION 'Expected seeded authorities/hotlines missing (found % distinct).', cnt;
   END IF;
 END $$;
 
 -- 8) Dar El Salam sectors count
-SELECT d.code AS district, COUNT(s.id) AS sectors
-FROM districts d LEFT JOIN sectors s ON s.district_id = d.id
-WHERE d.code = 'dar_el_salam'
-GROUP BY d.code;
+SELECT d.slug AS district, COUNT(s.sector_id) AS sectors
+FROM districts d LEFT JOIN sectors s ON s.district_id = d.district_id
+WHERE d.slug = 'dar_el_salam'
+GROUP BY d.slug;
 
 \echo '=== Verification complete ==='
