@@ -133,6 +133,9 @@ jobs:
                 if (results.violations.length > 0) {
                   for (const v of results.violations) {
                     console.error(`- [${v.impact || 'unknown'}] ${v.id} (${v.nodes.length} nodes): ${v.help}`);
+                    for (const n of v.nodes) {
+                      console.error(`    target=${JSON.stringify(n.target)} html=${n.html}`);
+                    }
                   }
                   hasFailure = true;
                 }
