@@ -17,7 +17,7 @@ dependencies:
   path_provider: ^2.1.5           # BSD-3-Clause
   path: ^1.9.0                    # BSD-3-Clause
   sqflite: ^2.3.0                # BSD-2-Clause
-  sqlcipher_flutter_libs: ^0.6.4  # MIT (SQLCipher FFI libs bundle)
+  sqlcipher_flutter_libs: ^0.7.0+eol  # MIT (SQLCipher FFI libs bundle)
   flutter_secure_storage: ^9.2.2  # BSD-3-Clause
   connectivity_plus: ^6.1.0        # BSD-3-Clause
   geolocator: ^13.0.2             # MIT
