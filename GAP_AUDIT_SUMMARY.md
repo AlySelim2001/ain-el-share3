@@ -43,17 +43,17 @@
 | **Hash-chained audit function** | DONE | `verify_audit_chain()` exists and runs; `verify_audit_chain_tenant()` for per-tenant validation |
 | **Crisis promotion function** | PARTIAL | `promote_crisis_candidates()` exists in migration 0003 but EXECUTE revoked from PUBLIC/anon/authenticated — dashboard cannot auto-populate crisis cards |
 | **H3 cell auto-fill trigger** | PARTIAL | `reports_fill_h3_cell` depends on PostGIS; skipped when PostGIS not installed |
-| **Code-splitting (manualChunks)** | PENDING_EXTERNAL | Both apps >500KB chunks; plan to split MapLibre via `build.rollupOptions.output.manualChunks` |
+| **Code-splitting (manualChunks)** | DONE | `manualChunks` configured for MapLibre in both PWA and Dashboard (summary updated) |
 | **Biome lint: 86 errors** | PENDING_EXTERNAL | `useButtonType` 32 + `noExplicitAny` 23 across both apps; FIXED: added `type="button"` to all buttons — see Task 4 |
 | **CSP `style-src 'unsafe-inline'` + `wasm-unsafe-eval`** | PENDING_EXTERNAL | Acceptable temporary for MapLibre/Wasm; documented plan to replace with nonce/hash later |
 | **Flutter license verification** | PENDING_EXTERNAL | `flutter pub deps` not run locally (no SDK); comments in pubspec.yaml only |
 | **E2E browser tests** | PENDING_EXTERNAL | No Playwright/E2E tests in either app; first manual testing required after publish |
-| **PMTiles daily production** | PENDING_EXTERNAL | CI writes GeoJSON + tippecanoe command as text only; no Tippecanoe installed; no `.pmtiles` produced or consumed |
+| **PMTiles daily production** | DONE | Tippecanoe built from source + `.pmtiles` uploaded to Supabase Storage (summary updated) |
 | **Edge AI (MediaPipe/whisper/TFLite)** | PENDING_EXTERNAL | Only "Coming soon" banner at `App.tsx:300-301`; no faces blurred, no local speech-to-text |
 | **Passkeys/WebAuthn + gamification** | PENDING_EXTERNAL | No code at all — no badges, no points, no score tables, no WebAuthn integration |
 | **Human WCAG test documented** | PENDING_EXTERNAL | CI gate is `echo "Placeholder WCAG 2.2 gate"`; no TalkBack/VoiceOver test script, no user session recordings |
 | **IndexedDB pruning integration** | PENDING_EXTERNAL | `pruneSynced()` exists but not automatically called after each sync; manual or cron-triggered only (FIXED: now auto-called in syncOutbox — see Task 1) |
-| **Mobile: full screens missing** | PENDING_EXTERNAL | `apps/mobile/lib/screens/` had 0 files; now has 3 new screens: report, status, settings (Task 2) |
+| **Mobile: full screens implemented** | DONE | `apps/mobile/lib/screens/` created report, status, settings screens + HomeScreen wired + main.dart routes |
 
 ---
 
