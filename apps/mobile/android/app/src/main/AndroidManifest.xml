@@ -19,6 +19,9 @@
         android:label="عين الشارع"
         android:theme="@style/Theme.AinElShare3">
         <!-- Activity entries would be configured here -->
+            <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
     </application>
 
 </manifest>
