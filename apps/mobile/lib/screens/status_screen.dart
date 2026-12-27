@@ -72,7 +72,8 @@ class _StatusScreenState extends State<StatusScreen> {
     }
   }
 
-  String _serviceLabel(ServiceCode code) {
+  String _serviceLabel(ServiceCode? code) {
+    if (code == null) return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
     switch (code.name) {
       case 'electricity':
         return '\u0643\u0647\u0631\u0628\u0627\u0621';
