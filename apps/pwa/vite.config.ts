@@ -36,5 +36,10 @@ export default defineConfig({
       }
     })
   ],
-  build: { target: 'es2020' }
+  build: {
+    target: 'es2020',
+    manualChunks: {
+      maplibre: ['maplibre-gl']
+    }
+  }
 });

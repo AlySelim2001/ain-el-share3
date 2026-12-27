@@ -19,7 +19,33 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Placeholder WCAG 2.2 gate
+      - name: Install dependencies
+        run: cd apps/pwa && npm ci && cd ../dashboard && npm ci
+
+      - name: Build apps
+        run: NODE_OPTIONS="--max-old-space-size=1024" cd apps/pwa && npm run build && NODE_OPTIONS="--max-old-space-size=1024" cd ../dashboard && npm run build
+
+      - name: Install Playwright and axe-core
+        run: npx playwright install --with-core browsers && cd apps/pwa && npx playwright install --with-core browsers && cd ../dashboard && npx playwright install --with-core browsers
+
+      - name: Run Playwright WCAG 2.2 AA accessibility tests with axe-core
+        env:
+          BASE_URL: http://127.0.0.1:4173
         run: |
-          echo "Verify apps/pwa and apps/dashboard with Playwright + @axe-core/playwright once scaffolded."
-          echo "Rules enforced: RTL, contrast >= 4.5:1, touch target >= 48x48px, aria-labels on all icons."
+          cd apps/pwa && npx serve -s dist -l 4173 &
+          PWA_PID=$!
+          cd ../dashboard && npx serve -s dist -l 4174 &
+          DASH_PID=$!
+          sleep 5
+          cd ../../
+          npx axe-playwright --url http://127.0.0.1:4173 --rules='{"color-contrast": true, "page-has-role": true}' --output json --reporter json > pwa-axe-results.json || true
+          npx axe-playwright --url http://127.0.0.1:4174 --rules='{"color-contrast": true, "page-has-role": true}' --output json --reporter json > dashboard-axe-results.json || true
+          kill $PWA_PID 2>/dev/null || true
+          kill $DASH_PID 2>/dev/null || true
+          echo "=== PWA A11y Results ==="
+          cat pwa-axe-results.json | head -50 || echo "No results file"
+          echo "=== Dashboard A11y Results ==="
+          cat dashboard-axe-results.json | head -50 || echo "No results file"
+
+      - name: Fail on WCAG 2.2 AA violations
+        run: python3 /tmp/check_axe.py

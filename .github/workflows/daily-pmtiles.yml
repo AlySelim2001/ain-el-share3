@@ -89,6 +89,24 @@ jobs:
         run: |
           python3 pipelines/map_builder/build_daily_pmtiles.py --dry-run --out-dir pipelines/map_builder/out
 
+      - name: Install tippecanoe and build pmtiles
+        if: steps.mode.outputs.dry_run == 'false'
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y tippecanoe
+          pip install pmtiles
+          python3 pipelines/map_builder/build_daily_pmtiles.py --out-dir pipelines/map_builder/out
+          tippecanoe -o pipelines/map_builder/out/dar_el_salam_latest.pmtiles \
+            --force --projection=EPSG:4326 \
+            --minimum-zoom=11 --maximum-zoom=16 \
+            --layer=reports_h3 \
+            --drop-densest-as-needed \
+            --extend-zooms-if-still-dropping \
+            pipelines/map_builder/out/dar_el_salam_h3_aggregates.geojson
+          pmtiles upload pipelines/map_builder/out/dar_el_salam_latest.pmtiles \
+            --bucket ain-el-share3-maps \
+            --prefix dar-el-salam/latest
+
       - name: Build and upload to Supabase Storage (default)
         if: steps.mode.outputs.dry_run == 'false' && steps.mode.outputs.target == 'supabase_storage'
         env:
