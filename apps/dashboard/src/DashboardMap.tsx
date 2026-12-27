@@ -260,7 +260,7 @@ export default function DashboardMap({ points, sourceLabel }: Props) {
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <button type="button" className="btn" onClick={() => void exportPng()} disabled={!ready || exporting}
-            aria-label="تصدير لقطة الخريطة للتقرير الأسبوعي">
+>
             {exporting ? 'جارٍ التصدير…' : '📷 تصدير لقطة الخريطة للتقرير الأسبوعي (PNG)'}
           </button>
         </div>

@@ -249,7 +249,7 @@ export default function App() {
             <span className="dot" aria-hidden="true" />
             {online ? 'متصل بالإنترنت' : 'أوفلاين — الحفظ شغال'}
           </span>
-          <button className="btn btn-ghost" onClick={() => go('status')} aria-label="عرض بلاغاتي المحفوظة على الجهاز">
+          <button className="btn btn-ghost" onClick={() => go('status')}>
             بلاغاتي ({queue.length})
           </button>
         </div>
@@ -296,7 +296,7 @@ export default function App() {
               ))}
             </div>
 
-            <button className="danger-cta" onClick={() => go('emergency')} aria-label="خطر طارئ: افتح أرقام الطوارئ وإرشادات السلامة">
+            <button className="danger-cta" onClick={() => go('emergency')}>
               <span aria-hidden="true">🚨</span>
               <span>
                 <strong>خطر طارئ / ريحة غاز / سلك مكشوف</strong>
@@ -345,7 +345,7 @@ export default function App() {
                   <button className="btn btn-secondary" onClick={listening ? stopVoice : startVoice} aria-pressed={listening} aria-label="تسجيل وصف صوتي">
                     {listening ? '⏹️ إيقاف التسجيل' : '🎤 سجّل وصف صوتي'}
                   </button>
-                  <button className="btn btn-secondary" onClick={() => speak(draft.description || 'لم يتم كتابة وصف بعد.')} aria-label="قراءة الوصف">🔊 اقرأ الوصف</button>
+                  <button className="btn btn-secondary" onClick={() => speak(draft.description || 'لم يتم كتابة وصف بعد.')}>🔊 اقرأ الوصف</button>
                 </div>
 
                 <label className="field-label" htmlFor="photo">صورة (اختياري) — سيتم إزالة EXIF</label>
@@ -387,7 +387,7 @@ export default function App() {
                 />
 
                 <div className="row">
-                  <button className="btn btn-secondary" onClick={useGps} aria-label="استخدم موقعي الحالي">📍 استخدم موقعي (GPS)</button>
+                  <button className="btn btn-secondary" onClick={useGps}>📍 استخدم موقعي (GPS)</button>
                   <span className="muted">{draft.lat ? `الإحداثيات المختارة (${draft.lat}, ${draft.lng})` : 'أو اختر يدويًا بدون GPS'}</span>
                 </div>
 
