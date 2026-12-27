@@ -20,7 +20,9 @@ jobs:
           node-version: "22"
 
       - name: Install dependencies
-        run: cd apps/pwa && npm ci && cd ../dashboard && npm ci
+        run: |
+          cd apps/pwa && rm -f package-lock.json && npm install --no-audit --no-fund
+          cd ../dashboard && rm -f package-lock.json && npm install --no-audit --no-fund
 
       - name: Build apps
         run: NODE_OPTIONS="--max-old-space-size=1024" cd apps/pwa && npm run build && NODE_OPTIONS="--max-old-space-size=1024" cd ../dashboard && npm run build
