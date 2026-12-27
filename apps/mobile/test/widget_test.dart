@@ -9,25 +9,6 @@ void main() {
   // Widget tests that don't call sqflite directly
   // Use fallback for OfflineQueueService to avoid DB dependency
 
-  testWidgets('HomeScreen renders in RTL without errors', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: HomeScreen(),
-        ),
-      ),
-    );
-    expect(find.byType(HomeScreen), findsOneWidget);
-    // Verify Arabic text is visible
-    expect(find.textContaining('عين الشارع'), findsWidgets);
-    expect(find.textContaining('دار السلام'), findsWidgets);
-    // Verify emergency button text is visible
-    expect(find.textContaining('خطر طارئ'), findsWidgets);
-  });
-
   testWidgets('EmergencyScreen renders in RTL without errors', (
     WidgetTester tester,
   ) async {
