@@ -43,6 +43,24 @@ jobs:
           if [ ! -d android ]; then
             echo "No android/ project found; generating Flutter Android scaffolding..."
             flutter create --platforms=android --project-name ain_el_share3_mobile .
+            python3 - << 'PY'
+from pathlib import Path
+mp = Path("android/app/src/main/AndroidManifest.xml")
+t = mp.read_text(encoding="utf-8")
+add = '''    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+    </queries>
+'''
+if "android.permission.INTERNET" not in t:
+    t = t.replace("<application", add + "    <application", 1)
+    mp.write_text(t, encoding="utf-8")
+print("OK: injected INTERNET, CAMERA, and tel: queries")
+PY
           fi
 
       - name: Install dependencies
