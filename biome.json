@@ -1,7 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schema.json",
-  "v2": false,
-  "globals": [" NodeJS", " deno" ],
+  "globals": [
+    " NodeJS",
+    " deno"
+  ],
   "linter": {
     "enabled": true,
     "rules": {
@@ -27,10 +29,16 @@
     "extensions": []
   },
   "files": {
-    "ignoreUnknown": ["node_modules", "dist", "*.md"],
+    "ignoreUnknown": [
+      "node_modules",
+      "dist",
+      "*.md"
+    ],
     "lint": {
       "javascript": {
-        "ignoreBundledRules": ["noExplicitAny"]
+        "ignoreBundledRules": [
+          "noExplicitAny"
+        ]
       }
     }
   },
@@ -38,7 +46,9 @@
     "enabled": false
   },
   "scripts": {},
-  "modules": [""],
+  "modules": [
+    ""
+  ],
   "language": "typescript",
   "license": "MIT"
 }
