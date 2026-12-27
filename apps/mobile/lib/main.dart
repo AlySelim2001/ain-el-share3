@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'config/dar_el_salam.dart';
-import 'models/report.dart';
-import 'services/offline_queue.dart';
 import 'screens/home_screen.dart';
 import 'screens/report_screen.dart';
 import 'screens/status_screen.dart';

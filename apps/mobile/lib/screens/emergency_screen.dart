@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:ain_el_share3_mobile/config/dar_el_salam.dart';
 
 /// Emergency screen: official Egyptian emergency numbers for Dar El Salam.
 /// No fake features — only documented hotlines.
