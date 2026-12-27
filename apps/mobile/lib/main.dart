@@ -10,6 +10,18 @@ import 'screens/emergency_screen.dart';
 import 'screens/directory_screen.dart';
 import 'screens/map_screen.dart';
 
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(
+    ChangeNotifierProvider<AppSettingsController>(
+      create: (_) => AppSettingsController(),
+      child: const AinElShare3App(),
+    ),
+  );
+}
+
+
+
 // Lightweight accessibility controller — ChangeNotifier built into Flutter,
 // zero external packages. Controls theme modes, text scaling, and contrast
 // across the entire app when switched.
