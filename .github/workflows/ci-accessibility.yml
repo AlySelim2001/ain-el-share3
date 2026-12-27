@@ -28,7 +28,7 @@ jobs:
         run: NODE_OPTIONS="--max-old-space-size=1024" cd apps/pwa && npm run build && NODE_OPTIONS="--max-old-space-size=1024" cd ../dashboard && npm run build
 
       - name: Install Playwright and axe-core
-        run: npx playwright install --with-core browsers && cd apps/pwa && npx playwright install --with-core browsers && cd ../dashboard && npx playwright install --with-core browsers
+        run: npx playwright install --with-deps chromium
 
       - name: Run Playwright WCAG 2.2 AA accessibility tests with axe-core
         env:
