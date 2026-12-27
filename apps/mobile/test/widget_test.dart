@@ -1,9 +1,18 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ain_el_share3_mobile/main.dart';
+import 'package:ain_el_share3_mobile/screens/settings_screen.dart';
 
 void main() {
-  testWidgets('AinElShare3App loads without errors', (WidgetTester tester) async {
-    await tester.pumpWidget(const AinElShare3App());
-    expect(find.byType(AinElShare3App), findsOneWidget);
+  testWidgets('SettingsScreen renders in RTL without errors', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SettingsScreen(),
+        ),
+      ),
+    );
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(4));
   });
 }
