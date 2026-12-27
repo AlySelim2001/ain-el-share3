@@ -69,18 +69,13 @@ class AinElShare3App extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        cardTheme: const CardTheme(
+        cardTheme: CardThemeData(
           color: Colors.white,
           elevation: 0,
-          margin: EdgeInsets.all(4),
-          shape: const RoundedRectangleBorder(
-            borderSide: BorderSide(color: Color(0xFFCBD5E1), width: 2),
-            borderRadius: BorderRadius.only(
-              topLeft: Radius(16),
-              topRight: Radius(16),
-              bottomLeft: Radius(16),
-              bottomRight: Radius(16),
-            ),
+          margin: const EdgeInsets.all(4),
+          shape: RoundedRectangleBorder(
+            side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
       ),
