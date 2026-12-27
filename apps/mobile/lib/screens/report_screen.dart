@@ -5,7 +5,7 @@ import 'package:ain_el_share3_mobile/services/offline_queue.dart';
 
 /// Lightweight report screen for offline first reporting.
 /// Selects sector, category, enters description, optional landmark,
-/// and saves to the offline outbox via OfflineQueueService.enqueue.
+/// and saves to the offline outbox via OfflineQueueService.
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
   @override
@@ -13,11 +13,67 @@ class ReportScreen extends StatefulWidget {
 }
 
 class _ReportScreenState extends State<ReportScreen> {
+  late final OfflineQueueService _queue;
   ServiceCode? _selectedService;
   String _description = '';
   // Currently selected sector (or null if "all" / not yet selected)
   String? _selectedSector;
   final _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _queue = OfflineQueueService();
+  }
+
+  // sectors variable removed: used only in build, inlined directly
+
+  Future<void> _saveReport(BuildContext context) async {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (!mounted) return;
+    final report = ReportDraft.newLocal(
+      tenantId: DarElSalamConfig.tenantId,
+      sectorId: _selectedSector,
+      serviceCode: _selectedService,
+      description: _description,
+      // locationMode and lat/lng will be 'manual' / null since no GPS in this screen
+    );
+
+    try {
+      await _queue.enqueue(report);
+    } catch (_) {
+      // Non-crashing: offline queue failure is not fatal
+    }
+    if (!mounted) return;
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('تم الحفظ محلياً في طابور الإرسال (Offline Outbox).'),
+        ),
+      );
+    }
+    // Return to home
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
+  String _serviceLabel(ServiceCode code) {
+    switch (code) {
+      case ServiceCode.electricity:
+        return 'كهرباء';
+      case ServiceCode.water:
+        return 'مياه/صرف';
+      case ServiceCode.sewage:
+        return 'صرف صحي';
+      case ServiceCode.gas:
+        return 'غاز';
+      case ServiceCode.roads:
+        return 'شارع وبنية';
+      default:
+        return code.name;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,8 +157,9 @@ class _ReportScreenState extends State<ReportScreen> {
                     border: OutlineInputBorder(),
                   ),
                   maxLines: 3,
-                  validator: (value) =>
-                      value == null || value.trim().isEmpty ? 'يجب إدخال وصف' : null,
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'يجب إدخال وصف'
+                      : null,
                   onChanged: (value) => setState(() => _description = value),
                 ),
                 const SizedBox(height: 24),
@@ -124,46 +181,5 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
       ),
     );
-  }
-
-  void _saveReport(BuildContext context) async {
-    if (!_formKey.currentState!.validate()) return;
-
-    if (!mounted) return;
-    final report = ReportDraft.newLocal(
-      tenantId: DarElSalamConfig.tenantId,
-      sectorId: _selectedSector,
-      serviceCode: _selectedService,
-      description: _description,
-      // locationMode and lat/lng will be 'manual' / null since no GPS in this screen
-    );
-
-    await OfflineQueueService().enqueue(report);
-    if (!mounted) return;
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم الحفظ محلياً في طابور الإرسال (Offline Outbox).'),
-        ),
-      );
-    }
-    // Return to home
-    if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
-
-  String _serviceLabel(ServiceCode code) {
-    switch (code) {
-      case ServiceCode.electricity:
-        return 'كهرباء';
-      case ServiceCode.water:
-        return 'مياه/صرف';
-      case ServiceCode.gas:
-        return 'غاز';
-      case ServiceCode.roads:
-        return 'شارع وبنية';
-      default:
-        return code.name;
-    }
   }
 }

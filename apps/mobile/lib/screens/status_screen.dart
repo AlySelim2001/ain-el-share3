@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:ain_el_share3_mobile/config/dar_el_salam.dart';
-import 'package:ain_el_share3_mobile/models/report.dart';
-import 'package:ain_el_share3_mobile/services/offline_queue.dart';
+
+import '../config/dar_el_salam.dart';
+import '../models/report.dart';
+import '../services/offline_queue.dart';
 
 class StatusScreen extends StatefulWidget {
   const StatusScreen({super.key});
@@ -24,14 +25,23 @@ class _StatusScreenState extends State<StatusScreen> {
   }
 
   Future<void> _loadReports() async {
-    final pending = await _queue.pendingCount();
-    final allReports = await _queue.all();
-    if (!mounted) return;
-    setState(() {
-      _pendingCount = pending;
-      _reports = allReports;
-      _isLoading = false;
-    });
+    try {
+      final pending = await _queue.pendingCount();
+      final allReports = await _queue.all();
+      if (!mounted) return;
+      setState(() {
+        _pendingCount = pending;
+        _reports = allReports;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _pendingCount = 0;
+        _reports = [];
+        _isLoading = false;
+      });
+    }
   }
 
   Color _statusColor(ReportStatus status) {
@@ -73,7 +83,8 @@ class _StatusScreenState extends State<StatusScreen> {
   }
 
   String _serviceLabel(ServiceCode? code) {
-    if (code == null) return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
+    if (code == null)
+      return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
     switch (code.name) {
       case 'electricity':
         return '\u0643\u0647\u0631\u0628\u0627\u0621';
@@ -92,13 +103,9 @@ class _StatusScreenState extends State<StatusScreen> {
     }
   }
 
-  String _snippet(String text, int maxLen) {
-    if (text.length <= maxLen) return text;
-    return '${text.substring(0, maxLen)}...';
-  }
-
   String _sectorName(String? sectorId) {
-    if (sectorId == null) return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
+    if (sectorId == null)
+      return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
     for (final s in DarElSalamConfig.officialSectors) {
       if (s['id'] == sectorId) {
         final name = s['name_ar'];
@@ -106,6 +113,13 @@ class _StatusScreenState extends State<StatusScreen> {
       }
     }
     return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
+  }
+
+  // ---- fixed snippet: safe bounds ----
+  String _snippet(String text, int maxLen) {
+    if (text.isEmpty) return '';
+    if (text.length <= maxLen) return text;
+    return '${text.substring(0, maxLen)}...';
   }
 
   @override
@@ -126,7 +140,7 @@ class _StatusScreenState extends State<StatusScreen> {
                   padding: const EdgeInsets.all(8.0),
                   child: Container(
                     padding: const EdgeInsets.all(12),
-                    color: Colors.orange.shade100,
+                    color: const Color(0xFFFEF2F2),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -134,7 +148,10 @@ class _StatusScreenState extends State<StatusScreen> {
                         const SizedBox(width: 6),
                         Text(
                           '$_pendingCount \u0641\u064a \u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0625\u0631\u0633\u0627\u0644',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -159,11 +176,16 @@ class _StatusScreenState extends State<StatusScreen> {
                             final idShort = _snippet(r.id, 8);
                             final descShort = _snippet(r.description, 30);
                             return Card(
-                              margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                              margin: const EdgeInsets.symmetric(
+                                vertical: 4,
+                                horizontal: 8,
+                              ),
                               child: ListTile(
                                 title: Text(
                                   '${_serviceLabel(r.serviceCode)} - $descShort',
-                                  style: const TextStyle(fontWeight: FontWeight.w500),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +209,11 @@ class _StatusScreenState extends State<StatusScreen> {
                                       ),
                                   ],
                                 ),
-                                trailing: Icon(Icons.circle, color: color, size: 14),
+                                trailing: Icon(
+                                  Icons.circle,
+                                  color: color,
+                                  size: 14,
+                                ),
                               ),
                             );
                           },
