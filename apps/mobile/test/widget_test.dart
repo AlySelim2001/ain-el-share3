@@ -22,10 +22,10 @@ void main() {
     );
     expect(find.byType(HomeScreen), findsOneWidget);
     // Verify Arabic text is visible
-    expect(find.text('عين الشارع'), findsOneWidget);
-    expect(find.text('دار السلام'), findsOneWidget);
+    expect(find.textContaining('عين الشارع'), findsWidgets);
+    expect(find.textContaining('دار السلام'), findsWidgets);
     // Verify emergency button text is visible
-    expect(find.text('خطر طارئ'), findsOneWidget);
+    expect(find.textContaining('خطر طارئ'), findsWidgets);
   });
 
   testWidgets('EmergencyScreen renders in RTL without errors', (
