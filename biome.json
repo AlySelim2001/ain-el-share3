@@ -1,0 +1,44 @@
+{
+  "$schema": "https://biomejs.dev/schema.json",
+  "v2": false,
+  "globals": [" NodeJS", " deno" ],
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "recommended": true,
+      "suspicious": {
+        "noExplicitAny": "warn",
+        "noAssignInExpressions": "warn"
+      },
+      "style": {
+        "noTextSeparator": "warn",
+        "noControlCharacters": "warn"
+      },
+      "correctness": {
+        "noUnusedImports": "warn"
+      }
+    }
+  },
+  "formatter": {
+    "enabled": true,
+    "formatWithErrors": false
+  },
+  "vscode": {
+    "extensions": []
+  },
+  "files": {
+    "ignoreUnknown": ["node_modules", "dist", "*.md"],
+    "lint": {
+      "javascript": {
+        "ignoreBundledRules": ["noExplicitAny"]
+      }
+    }
+  },
+  "emoji": {
+    "enabled": false
+  },
+  "scripts": {},
+  "modules": [""],
+  "language": "typescript",
+  "license": "MIT"
+}

@@ -1,19 +1,23 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "providers": {
+    "litellm": {
+      "name": "LiteLLM Free Fallback",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://127.0.0.1:4001/v1",
+        "apiKey": "local-proxy"
+      },
+      "models": {
+        "coding-free": {
+          "name": "Auto Free (OpenRouter -> Gemini)"
+        }
+      }
+    }
+  },
   "permissions": [
-    { "action": "skill", "resource": "*", "effect": "deny" },
-    { "action": "skill", "resource": "spec-driven-development", "effect": "allow" },
-    { "action": "skill", "resource": "planning-and-task-breakdown", "effect": "allow" },
-    { "action": "skill", "resource": "incremental-implementation", "effect": "allow" },
-    { "action": "skill", "resource": "test-driven-development", "effect": "allow" },
-    { "action": "skill", "resource": "debugging-and-error-recovery", "effect": "allow" },
-    { "action": "skill", "resource": "code-review-and-quality", "effect": "allow" },
-    { "action": "skill", "resource": "security-and-hardening", "effect": "allow" },
-    { "action": "shell", "resource": "git status*", "effect": "allow" },
-    { "action": "shell", "resource": "git diff*", "effect": "allow" },
     { "action": "shell", "resource": "npx vitest*", "effect": "allow" },
-    { "action": "shell", "resource": "npm test*", "effect": "allow" },
-    { "action": "shell", "resource": "npm run lint*", "effect": "allow" },
-    { "action": "shell", "resource": "npm run build*", "effect": "allow" }
+    { "action": "shell", "resource": "git status*", "effect": "allow" },
+    { "action": "shell", "resource": "git diff*", "effect": "allow" }
   ]
 }
