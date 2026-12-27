@@ -5,12 +5,13 @@ import 'package:ain_el_share3_mobile/services/offline_queue.dart';
 
 class StatusScreen extends StatefulWidget {
   const StatusScreen({super.key});
+
   @override
-  State<StatusScreen> createState() => _StatusScreenState;
+  State<StatusScreen> createState() => _StatusScreenState();
 }
 
 class _StatusScreenState extends State<StatusScreen> {
-  late OfflineQueueService _queue;
+  late final OfflineQueueService _queue;
   List<ReportDraft> _reports = [];
   int _pendingCount = 0;
   bool _isLoading = true;
@@ -24,14 +25,10 @@ class _StatusScreenState extends State<StatusScreen> {
 
   Future<void> _loadReports() async {
     final pending = await _queue.pendingCount();
-    if (!mounted) return;
-    setState(() {
-      _pendingCount = pending;
-      _isLoading = true;
-    });
     final allReports = await _queue.all();
     if (!mounted) return;
     setState(() {
+      _pendingCount = pending;
       _reports = allReports;
       _isLoading = false;
     });
@@ -59,27 +56,62 @@ class _StatusScreenState extends State<StatusScreen> {
   String _statusTitle(ReportStatus status) {
     switch (status) {
       case ReportStatus.draft:
-        return 'مسودة';
+        return '\u0645\u0633\u0648\u062f\u0629';
       case ReportStatus.pendingSync:
-        return 'في طابور الإرسال';
+        return '\u0641\u064a \u0637\u0627\u0628\u0648\u0631 \u0627\u0644\u0625\u0631\u0633\u0627\u0644';
       case ReportStatus.synced:
-        return '已送达';
+        return '\u062a\u0645 \u0627\u0644\u0625\u0631\u0633\u0627\u0644';
       case ReportStatus.received:
-        return 'استلام';
+        return '\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645';
       case ReportStatus.inProgress:
-        return 'قيد المتابعة';
+        return '\u0642\u064a\u062f \u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629';
       case ReportStatus.resolved:
-        return 'تم الحل';
+        return '\u062a\u0645 \u0627\u0644\u062d\u0644';
       case ReportStatus.closed:
-        return 'مغلق';
+        return '\u0645\u063a\u0644\u0642';
     }
+  }
+
+  String _serviceLabel(ServiceCode code) {
+    switch (code.name) {
+      case 'electricity':
+        return '\u0643\u0647\u0631\u0628\u0627\u0621';
+      case 'water':
+        return '\u0645\u064a\u0627\u0647';
+      case 'sewage':
+        return '\u0635\u0631\u0641 \u0635\u062d\u064a';
+      case 'gas':
+        return '\u063a\u0627\u0632';
+      case 'roads':
+      case 'street':
+      case 'streets':
+        return '\u0637\u0631\u0642 \u0648\u0634\u0648\u0627\u0631\u0639';
+      default:
+        return code.name;
+    }
+  }
+
+  String _snippet(String text, int maxLen) {
+    if (text.length <= maxLen) return text;
+    return '${text.substring(0, maxLen)}...';
+  }
+
+  String _sectorName(String? sectorId) {
+    if (sectorId == null) return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
+    for (final s in DarElSalamConfig.officialSectors) {
+      if (s['id'] == sectorId) {
+        final name = s['name_ar'];
+        if (name != null) return name.toString();
+      }
+    }
+    return '\u063a\u064a\u0631 \u0645\u0639\u0631\u0648\u0641';
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('بلاغاتي'),
+        title: const Text('\u0628\u0644\u0627\u063a\u0627\u062a\u064a'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
@@ -97,10 +129,12 @@ class _StatusScreenState extends State<StatusScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.remove_circle, color: Colors.orange, size: 20),
-                        const SizedBox(width: 4),
-                        Text(' $_pendingCount pending',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        const Icon(Icons.sync, color: Colors.orange, size: 20),
+                        const SizedBox(width: 6),
+                        Text(
+                          '$_pendingCount \u0641\u064a \u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0625\u0631\u0633\u0627\u0644',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
                       ],
                     ),
                   ),
@@ -109,46 +143,50 @@ class _StatusScreenState extends State<StatusScreen> {
                 Expanded(
                   child: _reports.isEmpty
                       ? const Center(
-                          child: Text('لا توجد بلاغات محفوظة بعد.',
-                              style: TextStyle(fontSize: 16, color: Colors.grey)),
+                          child: Text(
+                            '\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u0644\u0627\u063a\u0627\u062a \u0645\u062d\u0641\u0648\u0638\u0629 \u0628\u0639\u062f.',
+                            style: TextStyle(fontSize: 16, color: Colors.grey),
+                          ),
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.all(8),
                           itemCount: _reports.length,
                           itemBuilder: (context, index) {
                             final r = _reports[index];
-                            final statusColor = _statusColor(r.status);
-                            final statusTitle = _statusTitle(r.status);
+                            final color = _statusColor(r.status);
+                            final statusText = _statusTitle(r.status);
+                            final idShort = _snippet(r.id, 8);
+                            final descShort = _snippet(r.description, 30);
                             return Card(
-                              margin: const EdgeInsets.symmetric(
-                                  vertical: 4, horizontal: 8),
+                              margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
                               child: ListTile(
                                 title: Text(
-                                  '${_serviceLabel(r.serviceCode)} — ${r.description?.substring(0, 30) ?? ''}',
+                                  '${_serviceLabel(r.serviceCode)} - $descShort',
                                   style: const TextStyle(fontWeight: FontWeight.w500),
                                 ),
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('المعرف المحلي: ${r.id?.substring(0, 8) ?? '—'}',
-                                        style: const TextStyle(fontSize: 12)),
-                                    Text('الحالة: $statusTitle',
-                                        style: TextStyle(
-                                          color: statusColor,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                        )),
+                                    Text(
+                                      '\u0627\u0644\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u062d\u0644\u064a: $idShort',
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    Text(
+                                      '\u0627\u0644\u062d\u0627\u0644\u0629: $statusText',
+                                      style: TextStyle(
+                                        color: color,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
                                     if (r.sectorId != null)
-                                      Text('القطاع: ${DarElSalamConfig.officialSectors
-                                          .firstWhere(
-                                              (s) => s['id'] as String == r.sectorId,
-                                              orElse: () => {'name_ar': 'غير Known'})[
-                                          'name_ar'] as String},
-                                        style: const TextStyle(fontSize: 12)),
+                                      Text(
+                                        '\u0627\u0644\u0642\u0637\u0627\u0639: ${_sectorName(r.sectorId)}',
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
                                   ],
                                 ),
-                                trailing: Icon(Icons.remove_circle,
-                                    color: statusColor, size: 20),
+                                trailing: Icon(Icons.circle, color: color, size: 14),
                               ),
                             );
                           },
@@ -156,26 +194,6 @@ class _StatusScreenState extends State<StatusScreen> {
                 ),
               ],
             ),
-      ),
     );
   }
-
-  String _serviceLabel(ReportStatus? status) {
-    if (status == null) return '';
-    switch (status) {
-      case ReportStatus.draft:
-        return 'مسودة';
-      case ReportStatus.pendingSync:
-        return 'في طابور الإرسال';
-      case ReportStatus.synced:
-        return '已送达';
-      case ReportStatus.received:
-        return 'استلام';
-      case ReportStatus.inProgress:
-        return 'قيد المتابعة';
-      case ReportStatus.resolved:
-        return 'تم الحل';
-      case ReportStatus.closed:
-        return 'مغلق';
-    }
-  }
+}
