@@ -249,7 +249,7 @@ export default function App() {
             <span className="dot" aria-hidden="true" />
             {online ? 'متصل بالإنترنت' : 'أوفلاين — الحفظ شغال'}
           </span>
-          <button className="btn btn-ghost" onClick={() => go('status')}>
+          <button type="button" className="btn btn-ghost" onClick={() => go('status')}>
             بلاغاتي ({queue.length})
           </button>
         </div>
@@ -257,11 +257,11 @@ export default function App() {
 
       <div className="access-bar" aria-label="إعدادات الوصول">
         <span className="access-label">وضع الوصول:</span>
-        <button className={`chip ${mode === 'standard' ? 'active' : ''}`} onClick={() => setMode('standard')} aria-pressed={mode === 'standard'}>قياسي</button>
-        <button className={`chip ${mode === 'simple' ? 'active' : ''}`} onClick={() => setMode('simple')} aria-pressed={mode === 'simple'}>مبسط</button>
-        <button className={`chip ${mode === 'high-contrast' ? 'active' : ''}`} onClick={() => setMode('high-contrast')} aria-pressed={mode === 'high-contrast'}>تباين عالي</button>
-        <button className={`chip ${mode === 'large-text' ? 'active' : ''}`} onClick={() => setMode('large-text')} aria-pressed={mode === 'large-text'}>خط كبير 200%</button>
-        <button className="chip" onClick={() => speak('عين الشارع. يمكنك الإبلاغ عن مشكلة كهرباء أو مياه أو صرف أو غاز أو شارع. يمكنك الحفظ بدون إنترنت.')} aria-label="قراءة مساعدة صوتية">🔊 قراءة</button>
+        <button type="button" className={`chip ${mode === 'standard' ? 'active' : ''}`} onClick={() => setMode('standard')} aria-pressed={mode === 'standard'}>قياسي</button>
+        <button type="button" className={`chip ${mode === 'simple' ? 'active' : ''}`} onClick={() => setMode('simple')} aria-pressed={mode === 'simple'}>مبسط</button>
+        <button type="button" className={`chip ${mode === 'high-contrast' ? 'active' : ''}`} onClick={() => setMode('high-contrast')} aria-pressed={mode === 'high-contrast'}>تباين عالي</button>
+        <button type="button" className={`chip ${mode === 'large-text' ? 'active' : ''}`} onClick={() => setMode('large-text')} aria-pressed={mode === 'large-text'}>خط كبير 200%</button>
+        <button type="button" className="chip" onClick={() => speak('عين الشارع. يمكنك الإبلاغ عن مشكلة كهرباء أو مياه أو صرف أو غاز أو شارع. يمكنك الحفظ بدون إنترنت.')} aria-label="قراءة مساعدة صوتية">🔊 قراءة</button>
       </div>
 
       <main id="main" className="container" tabIndex={-1}>
@@ -286,7 +286,7 @@ export default function App() {
 
             <div className="grid-2" aria-label="اختيار نوع المشكلة">
               {CATEGORIES.map((c) => (
-                <button key={c.id} className="big-card" style={{ borderColor: c.color }}
+                <button type="button" key={c.id} className="big-card" style={{ borderColor: c.color }}
                   onClick={() => { setDraft((d) => ({ ...d, category: c.id })); go('report'); }}
                   aria-label={`الإبلاغ عن مشكلة ${c.label}. ${c.hint}`}>
                   <span className="big-icon" aria-hidden="true">{c.icon}</span>
@@ -296,7 +296,7 @@ export default function App() {
               ))}
             </div>
 
-            <button className="danger-cta" onClick={() => go('emergency')}>
+            <button type="button" className="danger-cta" onClick={() => go('emergency')}>
               <span aria-hidden="true">🚨</span>
               <span>
                 <strong>خطر طارئ / ريحة غاز / سلك مكشوف</strong>
@@ -305,9 +305,9 @@ export default function App() {
             </button>
 
             <div className="quick-links">
-              <button className="btn btn-secondary" onClick={() => go('directory')}>📞 دليل الجهات والأرقام</button>
-              <button className="btn btn-secondary" onClick={() => go('map')}>🗺️ خريطة دار السلام الفعلية</button>
-              <button className="btn btn-secondary" onClick={() => go('status')}>📥 بلاغاتي</button>
+              <button type="button" className="btn btn-secondary" onClick={() => go('directory')}>📞 دليل الجهات والأرقام</button>
+              <button type="button" className="btn btn-secondary" onClick={() => go('map')}>🗺️ خريطة دار السلام الفعلية</button>
+              <button type="button" className="btn btn-secondary" onClick={() => go('status')}>📥 بلاغاتي</button>
             </div>
 
             <div className="upcoming-row" aria-label="ميزات قيد التطوير">
@@ -322,7 +322,7 @@ export default function App() {
         {view === 'report' && (
           <section aria-label="تسجيل بلاغ">
             <div className="section-head">
-              <button className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
+              <button type="button" className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
               <h1>تسجيل بلاغ</h1>
             </div>
             <div className="steps" aria-label="خطوات البلاغ">
@@ -342,10 +342,10 @@ export default function App() {
                   placeholder="مثال: كابل كهرباء مكشوف جنب مدرسة..." />
 
                 <div className="row">
-                  <button className="btn btn-secondary" onClick={listening ? stopVoice : startVoice} aria-pressed={listening} aria-label="تسجيل وصف صوتي">
+                  <button type="button" className="btn btn-secondary" onClick={listening ? stopVoice : startVoice} aria-pressed={listening} aria-label="تسجيل وصف صوتي">
                     {listening ? '⏹️ إيقاف التسجيل' : '🎤 سجّل وصف صوتي'}
                   </button>
-                  <button className="btn btn-secondary" onClick={() => speak(draft.description || 'لم يتم كتابة وصف بعد.')}>🔊 اقرأ الوصف</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => speak(draft.description || 'لم يتم كتابة وصف بعد.')}>🔊 اقرأ الوصف</button>
                 </div>
 
                 <label className="field-label" htmlFor="photo">صورة (اختياري) — سيتم إزالة EXIF</label>
@@ -353,12 +353,12 @@ export default function App() {
                 {draft.imageDataUrl && (
                   <div className="preview">
                     <img src={draft.imageDataUrl} alt="معاينة الصورة بعد إزالة بيانات EXIF" />
-                    <button className="btn btn-ghost" onClick={() => setDraft((d) => ({ ...d, imageDataUrl: undefined, imageName: undefined }))}>إزالة الصورة</button>
+                    <button type="button" className="btn btn-ghost" onClick={() => setDraft((d) => ({ ...d, imageDataUrl: undefined, imageName: undefined }))}>إزالة الصورة</button>
                   </div>
                 )}
 
                 <div className="row end">
-                  <button className="btn btn-primary" onClick={() => setStep(2)}>التالي: النوع والمكان</button>
+                  <button type="button" className="btn btn-primary" onClick={() => setStep(2)}>التالي: النوع والمكان</button>
                 </div>
               </div>
             )}
@@ -387,7 +387,7 @@ export default function App() {
                 />
 
                 <div className="row">
-                  <button className="btn btn-secondary" onClick={useGps}>📍 استخدم موقعي (GPS)</button>
+                  <button type="button" className="btn btn-secondary" onClick={useGps}>📍 استخدم موقعي (GPS)</button>
                   <span className="muted">{draft.lat ? `الإحداثيات المختارة (${draft.lat}, ${draft.lng})` : 'أو اختر يدويًا بدون GPS'}</span>
                 </div>
 
@@ -400,8 +400,8 @@ export default function App() {
                 </div>
 
                 <div className="row between">
-                  <button className="btn btn-ghost" onClick={() => setStep(1)}>السابق</button>
-                  <button className="btn btn-primary" onClick={() => void submit()} disabled={saving || !draft.category || !draft.sectorId}>
+                  <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}>السابق</button>
+                  <button type="button" className="btn btn-primary" onClick={() => void submit()} disabled={saving || !draft.category || !draft.sectorId}>
                     {saving ? 'جارٍ الحفظ...' : 'حفظ وإرسال البلاغ'}
                   </button>
                 </div>
@@ -419,8 +419,8 @@ export default function App() {
                   <li>الرقم المرجعي المحلي: <strong dir="ltr">{queue[0]?.id?.slice(0, 8) || '—'}</strong></li>
                 </ul>
                 <div className="row">
-                  <button className="btn btn-primary" onClick={() => go('home')}>العودة للرئيسية</button>
-                  <button className="btn btn-secondary" onClick={() => go('status')}>عرض بلاغاتي</button>
+                  <button type="button" className="btn btn-primary" onClick={() => go('home')}>العودة للرئيسية</button>
+                  <button type="button" className="btn btn-secondary" onClick={() => go('status')}>عرض بلاغاتي</button>
                 </div>
               </div>
             )}
@@ -430,13 +430,13 @@ export default function App() {
         {view === 'emergency' && (
           <section aria-label="الطوارئ">
             <div className="section-head">
-              <button className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
+              <button type="button" className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
               <h1>وضع الطوارئ</h1>
             </div>
             <div className="danger-panel">
               <h2>لو في خطر دلوقتي: اتصل الأول</h2>
               <p>لو ريحة غاز أو سلك كهرباء مكشوف أو مياه على كهرباء: <strong>ابعد عن المكان واتصل فورًا.</strong> لا تستخدم الكبريت/الولاعة/مفتاح الكهرباء في حالة ريحة غاز.</p>
-              <button className="btn btn-secondary" onClick={() => speak('لو في خطر دلوقتي: ابعد عن المكان واتصل فورا. غاز 129، كهرباء 121، مياه 125، صرف 175.')}>🔊 قراءة إرشادات السلامة</button>
+              <button type="button" className="btn btn-secondary" onClick={() => speak('لو في خطر دلوقتي: ابعد عن المكان واتصل فورا. غاز 129، كهرباء 121، مياه 125، صرف 175.')}>🔊 قراءة إرشادات السلامة</button>
             </div>
             <div className="contacts-list">
               {EMERGENCY.map((c) => (
@@ -477,7 +477,7 @@ export default function App() {
         {view === 'directory' && (
           <section aria-label="دليل الجهات">
             <div className="section-head">
-              <button className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
+              <button type="button" className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
               <h1>دليل الجهات والخدمات</h1>
             </div>
             <p className="muted">الأرقام تعمل من الموبايل مباشرة. هذا الدليل محفوظ ويعمل أوفلاين.</p>
@@ -499,7 +499,7 @@ export default function App() {
         {view === 'map' && (
           <section aria-label="خريطة دار السلام الفعلية">
             <div className="section-head">
-              <button className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
+              <button type="button" className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
               <h1>خريطة دار السلام الفعلية</h1>
             </div>
             <div className="panel">
@@ -511,8 +511,8 @@ export default function App() {
                 height={500}
               />
               <div className="row">
-                <button className="btn btn-primary" onClick={() => go('report')}>تسجيل بلاغ بهذا الموقع</button>
-                <button className="btn btn-secondary" onClick={() => speak(boundary ? boundary.warning || boundary.message : 'خريطة دار السلام. انقر على الخريطة لفحص الموقع الحدودي.')}>🔊 اقرأ تنبيه النطاق</button>
+                <button type="button" className="btn btn-primary" onClick={() => go('report')}>تسجيل بلاغ بهذا الموقع</button>
+                <button type="button" className="btn btn-secondary" onClick={() => speak(boundary ? boundary.warning || boundary.message : 'خريطة دار السلام. انقر على الخريطة لفحص الموقع الحدودي.')}>🔊 اقرأ تنبيه النطاق</button>
               </div>
             </div>
             <div className="panel">
@@ -544,16 +544,16 @@ export default function App() {
         {view === 'status' && (
           <section aria-label="بلاغاتي">
             <div className="section-head">
-              <button className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
+              <button type="button" className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
               <h1>بلاغاتي (البلاغات المحفوظة على جهازك)</h1>
             </div>
             <p className="muted">هذه القائمة محلية (Outbox). لا تُعرض للعامة. عند توفر الاتصال تُرسل البلاغات تلقائيًا إلى Supabase عبر المفتاح العام مع RLS.</p>
             <div className="row">
-              <button className="btn btn-secondary" onClick={() => void refreshQueue()}>تحديث</button>
-              <button className="btn btn-primary" onClick={() => void syncNow()} disabled={syncing || !online}>
+              <button type="button" className="btn btn-secondary" onClick={() => void refreshQueue()}>تحديث</button>
+              <button type="button" className="btn btn-primary" onClick={() => void syncNow()} disabled={syncing || !online}>
                 {syncing ? 'جارٍ المزامنة...' : 'مزامنة الآن'}
               </button>
-              <button className="btn btn-secondary" onClick={() => go('report')}>بلاغ جديد</button>
+              <button type="button" className="btn btn-secondary" onClick={() => go('report')}>بلاغ جديد</button>
             </div>
             {queue.length === 0 ? <div className="panel">لا يوجد بلاغات محفوظة بعد.</div> : (
               <div className="queue-list">
@@ -571,7 +571,7 @@ export default function App() {
                     <div className="queue-meta" dir="ltr">{new Date(r.createdAt).toLocaleString('ar-EG')} · {r.id.slice(0, 8)}</div>
                     {r.status !== 'synced' && (
                       <div className="row">
-                        <button className="btn btn-secondary" onClick={() => void retryOne(r.id)} disabled={syncing || !online}>إعادة المحاولة</button>
+                        <button type="button" className="btn btn-secondary" onClick={() => void retryOne(r.id)} disabled={syncing || !online}>إعادة المحاولة</button>
                       </div>
                     )}
                   </article>

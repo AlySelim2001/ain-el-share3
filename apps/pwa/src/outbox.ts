@@ -338,5 +338,10 @@ export async function syncOutbox(onlyId?: string): Promise<SyncResult> {
       failed += 1;
     }
   }
+  // Privacy hygiene: purge synced reports older than retention window (keeps most recent ones).
+  // Only prune when at least one report was successfully sent, to avoid unnecessary I/O on pure failures.
+  if (sent > 0) {
+    await pruneSynced();
+  }
   return { sent, failed, conflicts, skipped: false };
 }

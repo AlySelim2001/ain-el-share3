@@ -392,8 +392,8 @@ export default function App() {
           <p className="sub">تقرير مجمّع للقطاعات الأربعة. لا بيانات شخصية للمبلّغين. k-anonymity ≥ 3.</p>
         </div>
         <div className="header-actions">
-          <button className="btn" onClick={exportCsv}>⬇ تصدير CSV</button>
-          <button className="btn primary" onClick={() => window.print()}>🖨 طباعة / PDF</button>
+          <button type="button" className="btn" onClick={exportCsv}>⬇ تصدير CSV</button>
+          <button type="button" className="btn primary" onClick={() => window.print()}>🖨 طباعة / PDF</button>
         </div>
       </header>
 
