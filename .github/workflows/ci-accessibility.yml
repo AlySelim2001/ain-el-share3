@@ -1,9 +1,11 @@
-name: CI — Accessibility (WCAG 2.2 AA/AAA)
+name: CI ??? Accessibility (WCAG 2.2 AA/AAA)
+
 on:
   pull_request:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   a11y-check:
@@ -19,35 +21,141 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install dependencies
+      - name: Install app dependencies
         run: |
-          cd apps/pwa && rm -f package-lock.json && npm install --no-audit --no-fund
-          cd ../dashboard && rm -f package-lock.json && npm install --no-audit --no-fund
+          (cd apps/pwa && rm -f package-lock.json && npm install --no-audit --no-fund)
+          (cd apps/dashboard && rm -f package-lock.json && npm install --no-audit --no-fund)
 
       - name: Build apps
-        run: NODE_OPTIONS="--max-old-space-size=1024" cd apps/pwa && npm run build && NODE_OPTIONS="--max-old-space-size=1024" cd ../dashboard && npm run build
-
-      - name: Install Playwright and axe-core
-        run: npx playwright install --with-deps chromium
-
-      - name: Run Playwright WCAG 2.2 AA accessibility tests with axe-core
-        env:
-          BASE_URL: http://127.0.0.1:4173
         run: |
-          cd apps/pwa && npx serve -s dist -l 4173 &
-          PWA_PID=$!
-          cd ../dashboard && npx serve -s dist -l 4174 &
-          DASH_PID=$!
-          sleep 5
-          cd ../../
-          npx axe-playwright --url http://127.0.0.1:4173 --rules='{"color-contrast": true, "page-has-role": true}' --output json --reporter json > pwa-axe-results.json || true
-          npx axe-playwright --url http://127.0.0.1:4174 --rules='{"color-contrast": true, "page-has-role": true}' --output json --reporter json > dashboard-axe-results.json || true
-          kill $PWA_PID 2>/dev/null || true
-          kill $DASH_PID 2>/dev/null || true
-          echo "=== PWA A11y Results ==="
-          cat pwa-axe-results.json | head -50 || echo "No results file"
-          echo "=== Dashboard A11y Results ==="
-          cat dashboard-axe-results.json | head -50 || echo "No results file"
+          (cd apps/pwa && NODE_OPTIONS="--max-old-space-size=1024" npm run build)
+          (cd apps/dashboard && NODE_OPTIONS="--max-old-space-size=1024" npm run build)
 
-      - name: Fail on WCAG 2.2 AA violations
-        run: python3 /tmp/check_axe.py
+      - name: Install Playwright and @axe-core/playwright (isolated in /tmp)
+        run: |
+          mkdir -p /tmp/a11y-runner
+          cd /tmp/a11y-runner
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright @axe-core/playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run WCAG 2.2 AA accessibility audit
+        run: |
+          cat << 'SCRIPT' > /tmp/a11y-runner/run-a11y.mjs
+          import http from 'node:http';
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import { chromium } from 'playwright';
+          import AxeBuilder from '@axe-core/playwright';
+
+          const workspace = process.env.GITHUB_WORKSPACE || process.cwd();
+          const outDir = path.join(workspace, 'a11y-reports');
+          fs.mkdirSync(outDir, { recursive: true });
+
+          const MIME = {
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'text/javascript; charset=utf-8',
+            '.mjs': 'text/javascript; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.json': 'application/json; charset=utf-8',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.webp': 'image/webp',
+            '.woff2': 'font/woff2',
+            '.webmanifest': 'application/manifest+json',
+          };
+
+          function serveDist(distDir) {
+            return new Promise((resolve, reject) => {
+              const server = http.createServer((req, res) => {
+                const reqPath = (req.url || '/').split('?')[0];
+                let filePath = path.join(distDir, reqPath === '/' ? 'index.html' : reqPath);
+                if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+                  filePath = path.join(distDir, 'index.html');
+                }
+                const ext = path.extname(filePath).toLowerCase();
+                res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+                fs.createReadStream(filePath).pipe(res);
+              });
+              server.on('error', reject);
+              server.listen(0, '127.0.0.1', () => {
+                const addr = server.address();
+                resolve({ server, url: `http://127.0.0.1:${addr.port}` });
+              });
+            });
+          }
+
+          const targets = [
+            { name: 'pwa', dist: path.join(workspace, 'apps/pwa/dist') },
+            { name: 'dashboard', dist: path.join(workspace, 'apps/dashboard/dist') },
+          ];
+
+          const browser = await chromium.launch({ headless: true });
+          let hasFailure = false;
+
+          try {
+            for (const target of targets) {
+              const { server, url } = await serveDist(target.dist);
+              const context = await browser.newContext({ locale: 'ar-EG' });
+              const page = await context.newPage();
+
+              try {
+                await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+                await page.waitForSelector('#root > *', { timeout: 15000 });
+                await page.waitForTimeout(1000);
+
+                const docMeta = await page.evaluate(() => ({
+                  dir: document.documentElement.getAttribute('dir'),
+                  lang: document.documentElement.getAttribute('lang'),
+                  title: document.title,
+                }));
+
+                const results = await new AxeBuilder({ page })
+                  .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+                  .analyze();
+
+                const reportPath = path.join(outDir, `${target.name}-axe-results.json`);
+                fs.writeFileSync(reportPath, JSON.stringify({ target: target.name, docMeta, violations: results.violations }, null, 2));
+
+                console.log(`\n=== ${target.name.toUpperCase()} ===`);
+                console.log(`dir=${docMeta.dir} lang=${docMeta.lang} title="${docMeta.title}"`);
+                console.log(`violations=${results.violations.length}`);
+
+                if (docMeta.dir !== 'rtl') {
+                  console.error(`FAIL [${target.name}]: expected dir="rtl", got "${docMeta.dir}"`);
+                  hasFailure = true;
+                }
+                if (!docMeta.lang || !docMeta.lang.toLowerCase().startsWith('ar')) {
+                  console.error(`FAIL [${target.name}]: expected Arabic lang attribute, got "${docMeta.lang}"`);
+                  hasFailure = true;
+                }
+                if (results.violations.length > 0) {
+                  for (const v of results.violations) {
+                    console.error(`- [${v.impact || 'unknown'}] ${v.id} (${v.nodes.length} nodes): ${v.help}`);
+                  }
+                  hasFailure = true;
+                }
+              } finally {
+                await context.close();
+                server.close();
+              }
+            }
+          } finally {
+            await browser.close();
+          }
+
+          if (hasFailure) {
+            process.exit(1);
+          }
+          console.log('\nPASS: All apps passed RTL & WCAG 2.2 AA checks.');
+          SCRIPT
+          NODE_PATH=/tmp/a11y-runner/node_modules node /tmp/a11y-runner/run-a11y.mjs
+
+      - name: Upload accessibility reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-reports
+          path: a11y-reports/
+          if-no-files-found: ignore
