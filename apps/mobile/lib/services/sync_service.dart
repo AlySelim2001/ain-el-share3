@@ -1,7 +1,6 @@
 import 'dart:convert';
 
-import 'package:http/http' as http;
-import 'package:ain_el_share3_mobile/config/dar_el_salam.dart';
+import 'package:http/http.dart' as http;
 import 'package:ain_el_share3_mobile/models/report.dart';
 
 /// Service for syncing pending reports from the local offline queue to Supabase REST API.
@@ -22,10 +21,9 @@ class SyncService {
         _anonKey = anonKey;
 
   /// Base endpoint for reports table in Supabase.
-  String get _endpoint =>
-      _supabaseUrl != null && _anonKey != null
-          ? '$_supabaseUrl/rest/v1/reports'
-          : '';
+  String get _endpoint => _supabaseUrl != null && _anonKey != null
+      ? '$_supabaseUrl/rest/v1/reports'
+      : '';
 
   /// Headers for authenticated Supabase REST calls.
   Map<String, String> _headers() => {
@@ -39,7 +37,7 @@ class SyncService {
   /// In a full app, this would query the local DB; here we accept a list.
   List<ReportDraft> getPendingReports(List<ReportDraft> localReports) {
     return localReports
-        .where((r) => r.status == ReportStatus.pendingSync.name)
+        .where((ReportDraft r) => r.status == ReportStatus.pendingSync.name)
         .toList();
   }
 
@@ -53,7 +51,7 @@ class SyncService {
 
     try {
       final response = await http.post(
-        Uri.parse('$_endpoint'),
+        Uri.parse(_endpoint),
         headers: _headers(),
         body: body,
       );
@@ -79,33 +77,35 @@ class SyncService {
 
   /// Sync all pending reports with simple retry logic.
   /// Returns a map of result counts.
-  Future<Map<String, int> syncAll(List<ReportDraft> localReports) async {
+  Future syncAll(List<ReportDraft> localReports) async {
     final pending = getPendingReports(localReports);
     if (pending.isEmpty) return {'success': 0, 'failed': 0, 'offline': 0};
 
-    final results = {'success': 0, 'failed': 0, 'offline': 0};
+    int success = 0;
+    int failed = 0;
+    int offline = 0;
 
     for (final report in pending) {
-      final status = await syncReport(report);
+      final String status = await syncReport(report);
       switch (status) {
         case 'success':
-          results['success'] = (results['success'] ?? 0) + 1;
+          success += 1;
           break;
         case 'synced_409':
           // Already exists on server; treat as success
-          results['success'] = (results['success'] ?? 0) + 1;
+          success += 1;
           break;
         case 'offline_no_network':
-          results['offline'] = (results['offline'] ?? 0) + 1;
+          offline += 1;
           break;
         case 'error_409':
         case 'error_unknown':
         default:
-          results['failed'] = (results['failed'] ?? 0) + 1;
+          failed += 1;
           break;
       }
     }
 
-    return results;
+    return {'success': success, 'failed': failed, 'offline': offline};
   }
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:ain_el_share3_mobile/main.dart'; // For AppSettingsController
 
 /// Settings screen: access modes, privacy notice, and boundary estimate.
@@ -75,8 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             ListTile(
               title: const Text(
-                '\u062d\u0648\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642',
-              ),
+                  '\u062d\u0648\u0644 \u0627\u0644\u062a\u0637\u0628\u064a\u0642'),
               subtitle: const Text(
                 '\u0639\u064a\u0646 \u0627\u0644\u0634\u0627\u0631\u0639 \u2014 \u062f\u0627\u0631 \u0627\u0644\u0633\u0644\u0627\u0645\u060c \u0627\u0644\u0622\u062e\u062a\u064a\u0627\u0631\u064a. \u0627\u0644\u0625\u0635\u062f\u0627\u0631 3.0',
               ),
@@ -87,12 +85,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-  }
-
-  /// Reads the current mode from the inherited AppSettingsController.
-  String _currentModeFromController() {
-    final settings = AppSettingsController.of(context);
-    return settings.currentMode;
   }
 
   /// Shows the about dialog.
@@ -115,12 +107,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
-}
 
-/// Helper extension to read [AppSettingsController] from BuildContext.
-extension AppSettingsControllerExt on BuildContext {
-  AppSettingsController AppSettingsControllerOf() {
-    return ChangeNotifierProvider.of<AppSettingsController>(context);
+  /// Reads the current mode from the inherited AppSettingsController.
+  String _currentModeFromController() {
+    final settings = AppSettingsController.of(context);
+    return settings.currentMode;
   }
 }
 

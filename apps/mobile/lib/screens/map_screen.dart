@@ -22,7 +22,7 @@ class _MapScreenState extends State<MapScreen> {
   // Dar El Salam center and approximate boundary zoom range
   static const _darCenter = LatLng(29.9873, 31.2372);
   static const _minZoom = 13.5;
-  static const _maxZoom = 19;
+  static const _maxZoom = 19.0;
 
   @override
   Widget build(BuildContext context) {
@@ -84,43 +84,4 @@ class _MapScreenState extends State<MapScreen> {
           ],
         ),
       );
-}
-
-/// Extension to add a map tab/button to HomeScreen and ReportScreen.
-extension MapExtension on Object {
-  static Widget homeScreenMapButton(VoidCallback onSelect) =>
-      _MapHomeButton(onSelect: onSelect);
-
-  static Widget reportScreenMapButton(Function(LatLng) onSelect) =>
-      _MapReportButton(onSelect: onSelect);
-}
-
-/// Simple button to add map tab to HomeScreen navigation
-class _MapHomeButton extends StatelessWidget {
-  final VoidCallback onSelect;
-  const _MapHomeButton({required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: onSelect,
-      icon: const Icon(Icons.map),
-      label: const Text('المسار على الخريطة'),
-    );
-  }
-}
-
-/// Simple button to add map selection in ReportScreen
-class _MapReportButton extends StatelessWidget {
-  final Function(LatLng) onSelect;
-  const _MapReportButton({required this.onSelect});
-
-  @override
-  Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: () => Navigator.of(context).pushNamed('/map'),
-      icon: const Icon(Icons.map),
-      label: const Text('اختيار موقع على الخريطة'),
-    );
-  }
 }

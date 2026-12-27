@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ain_el_share3_mobile/config/dar_el_salam.dart';
@@ -187,7 +188,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   },
                   validator: (value) =>
                       value == null && _selectedSector != 'all'
-                          ? 'يجب اختيار القطاع'
+                          ? 'يجب اختيار sector'
                           : null,
                 ),
                 const SizedBox(height: 16),
@@ -249,8 +250,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   icon: const Icon(Icons.map),
                   label: _selectedLatLng != null
                       ? Text(
-                          'تغيير الموقع الحالي (${_selectedLatLng!.latitude.toStringAsFixed(4)}, ${_selectedLatLng!.longitude.toStringAsFixed(4)})',
-                        )
+                          'تغيير الموقع الحالي (${_selectedLatLng!.latitude.toStringAsFixed(4)}, ${_selectedLatLng!.longitude.toStringAsFixed(4)})')
                       : const Text('اختيار موقع على الخريطة'),
                 ),
                 const SizedBox(height: 16),
@@ -267,9 +267,7 @@ class _ReportScreenState extends State<ReportScreen> {
                           const Text(
                             'الصورة المضافة',
                             style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
+                                fontSize: 14, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 8),
                           // Thumbnail preview
@@ -298,10 +296,9 @@ class _ReportScreenState extends State<ReportScreen> {
                             child: Text(
                               'ملاحظة: الصورة محفوظة محلياً فقط لحين الإرسال، ولا تُشارك بيانات EXIF علناً',
                               style: TextStyle(
-                                fontSize: 10,
-                                color: Colors.grey,
-                                fontStyle: FontStyle.italic,
-                              ),
+                                  fontSize: 10,
+                                  color: Colors.grey,
+                                  fontStyle: FontStyle.italic),
                             ),
                           ),
                         ],

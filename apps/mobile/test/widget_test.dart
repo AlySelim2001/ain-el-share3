@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ain_el_share3_mobile/screens/settings_screen.dart';
 import 'package:ain_el_share3_mobile/screens/emergency_screen.dart';
 import 'package:ain_el_share3_mobile/screens/directory_screen.dart';
-import 'package:ain_el_share3_mobile/screens/home_screen.dart';
 
 void main() {
   // Widget tests that don't call sqflite directly

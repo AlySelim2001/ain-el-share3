@@ -1,8 +1,25 @@
 import 'package:uuid/uuid.dart';
 
-enum ServiceCode { electricity, water, sewage, gas, roads, lighting, waste, other }
+enum ServiceCode {
+  electricity,
+  water,
+  sewage,
+  gas,
+  roads,
+  lighting,
+  waste,
+  other
+}
 
-enum ReportStatus { draft, pendingSync, synced, received, inProgress, resolved, closed }
+enum ReportStatus {
+  draft,
+  pendingSync,
+  synced,
+  received,
+  inProgress,
+  resolved,
+  closed
+}
 
 class ReportDraft {
   final String id;
@@ -40,6 +57,11 @@ class ReportDraft {
     String? sectorId,
     ServiceCode? serviceCode,
     String description = '',
+    String? localImagePath,
+    bool exifStripped = false,
+    double? lat,
+    double? lng,
+    String? locationSource,
   }) {
     return ReportDraft(
       id: const Uuid().v7(),
@@ -47,6 +69,11 @@ class ReportDraft {
       sectorId: sectorId,
       serviceCode: serviceCode,
       description: description,
+      localImagePath: localImagePath,
+      exifStripped: exifStripped,
+      lat: lat,
+      lng: lng,
+      locationSource: locationSource ?? 'manual',
       createdAt: DateTime.now().toUtc(),
       status: ReportStatus.pendingSync,
     );
@@ -112,6 +139,7 @@ class ReportDraft {
         locationSource: (m['location_source'] as String?) ?? 'manual',
         landmark: m['landmark'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
-        status: ReportStatus.values.byName((m['status'] as String?) ?? 'pendingSync'),
+        status: ReportStatus.values
+            .byName((m['status'] as String?) ?? 'pendingSync'),
       );
 }

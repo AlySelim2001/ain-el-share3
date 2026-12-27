@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+
 import 'screens/home_screen.dart';
 import 'screens/report_screen.dart';
 import 'screens/status_screen.dart';
@@ -12,7 +14,27 @@ import 'screens/map_screen.dart';
 // zero external packages. Controls theme modes, text scaling, and contrast
 // across the entire app when switched.
 class AppSettingsController extends ChangeNotifier {
-  // Fields removed for analysis compatibility
+  static const _modes = <String, bool>{
+    'standard': true,
+    'simple': false,
+    'high-contrast': false,
+    'large-text': false,
+  };
+
+  String _currentMode = 'standard';
+  bool _largeText = false;
+  bool _highContrast = false;
+
+  static const Map<String, String> modeLabels = {
+    'standard': 'وضع قياسي',
+    'simple': 'وضع بسيط',
+    'high-contrast': 'تباين عالي',
+    'large-text': 'حجم خط كبير 200%',
+  };
+
+  /// Returns the [AppSettingsController] from the widget tree.
+  static AppSettingsController of(BuildContext context) =>
+      Provider.of<AppSettingsController>(context, listen: false);
 
   // Getters
   String get currentMode => _currentMode;
@@ -109,7 +131,7 @@ class AinElShare3App extends StatelessWidget {
       routes: {
         '/': (context) => const HomeScreen(),
         '/report': (context) => ReportScreen(),
-        '/map': (context) => MapScreen(),
+        '/map': (context) => MapScreen(onLocationSelected: (_) {}),
         '/status': (context) => const StatusScreen(),
         '/settings': (context) => const SettingsScreen(),
         '/emergency': (context) => const EmergencyScreen(),
