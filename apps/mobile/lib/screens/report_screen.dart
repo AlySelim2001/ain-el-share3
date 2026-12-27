@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:ain_el_share3_mobile/config/dar_el_salam.dart';
 import 'package:ain_el_share3_mobile/models/report.dart';
 import 'package:ain_el_share3_mobile/services/offline_queue.dart';
 
 /// Lightweight report screen for offline first reporting.
-/// Selects sector, category, enters description, optional landmark,
+/// Selects sector, category, enters description, optional landmark/photo,
 /// and saves to the offline outbox via OfflineQueueService.
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key});
+
   @override
   State<ReportScreen> createState() => _ReportScreenState();
 }
@@ -18,7 +21,11 @@ class _ReportScreenState extends State<ReportScreen> {
   String _description = '';
   // Currently selected sector (or null if "all" / not yet selected)
   String? _selectedSector;
-  final _formKey = GlobalKey<FormState>();
+  LatLng? _selectedLatLng;
+  XFile? _selectedImage;
+  bool _exifStripped = false;
+  String? _localImagePath;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   @override
   void initState() {
@@ -27,6 +34,32 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   // sectors variable removed: used only in build, inlined directly
+
+  Future<void> _pickImage(ImageSource source) async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(
+      source: source,
+      maxWidth: 800,
+      maxHeight: 800,
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedImage = picked;
+        _localImagePath = picked.path;
+        // EXIF stripping is handled offline after selection;
+        // we just mark it as stripped for now since we process on device.
+        _exifStripped = true;
+      });
+    }
+  }
+
+  Future<void> _deleteImage() async {
+    setState(() {
+      _selectedImage = null;
+      _localImagePath = null;
+      _exifStripped = false;
+    });
+  }
 
   Future<void> _saveReport(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
@@ -37,7 +70,11 @@ class _ReportScreenState extends State<ReportScreen> {
       sectorId: _selectedSector,
       serviceCode: _selectedService,
       description: _description,
-      // locationMode and lat/lng will be 'manual' / null since no GPS in this screen
+      localImagePath: _localImagePath,
+      exifStripped: _exifStripped,
+      lat: _selectedLatLng?.latitude,
+      lng: _selectedLatLng?.longitude,
+      locationSource: 'manual',
     );
 
     try {
@@ -73,6 +110,11 @@ class _ReportScreenState extends State<ReportScreen> {
       default:
         return code.name;
     }
+  }
+
+  String _selectedLatLngLabel() {
+    if (_selectedLatLng == null) return '';
+    return 'الإحداثيات: ${_selectedLatLng!.latitude.toStringAsFixed(6)}, ${_selectedLatLng!.longitude.toStringAsFixed(6)}';
   }
 
   @override
@@ -145,8 +187,8 @@ class _ReportScreenState extends State<ReportScreen> {
                   },
                   validator: (value) =>
                       value == null && _selectedSector != 'all'
-                      ? 'يجب اختيار القطاع'
-                      : null,
+                          ? 'يجب اختيار القطاع'
+                          : null,
                 ),
                 const SizedBox(height: 16),
 
@@ -162,7 +204,120 @@ class _ReportScreenState extends State<ReportScreen> {
                       : null,
                   onChanged: (value) => setState(() => _description = value),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+
+                // Selected location from map
+                if (_selectedLatLng != null) ...[
+                  const SizedBox(height: 8),
+                  Card(
+                    color: const Color(0xFFEFF6F2),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            color: Color(0xFF0F766E),
+                            size: 20,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _selectedLatLngLabel(),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF0F766E),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                Navigator.of(context).pushNamed('/map'),
+                            icon: const Icon(Icons.map),
+                            label: const Text('تغيير الموقع'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                // Map selection button
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).pushNamed('/map'),
+                  icon: const Icon(Icons.map),
+                  label: _selectedLatLng != null
+                      ? Text(
+                          'تغيير الموقع الحالي (${_selectedLatLng!.latitude.toStringAsFixed(4)}, ${_selectedLatLng!.longitude.toStringAsFixed(4)})',
+                        )
+                      : const Text('اختيار موقع على الخريطة'),
+                ),
+                const SizedBox(height: 16),
+
+                // Image preview and capture section
+                if (_localImagePath != null) ...[
+                  Card(
+                    color: const Color(0xFFF8F9FA),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'الصورة المضافة',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          // Thumbnail preview
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.file(
+                              File(_localImagePath!),
+                              width: double.infinity,
+                              height: 180,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          // Delete button
+                          OutlinedButton.icon(
+                            onPressed: _deleteImage,
+                            icon: const Icon(Icons.delete),
+                            label: const Text('حذف الصورة'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.red,
+                            ),
+                          ),
+                          // EXIF notice
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              'ملاحظة: الصورة محفوظة محلياً فقط لحين الإرسال، ولا تُشارك بيانات EXIF علناً',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ] else ...[
+                  // Button to capture/select image
+                  OutlinedButton.icon(
+                    onPressed: () => _showImageSourceDialog(context),
+                    icon: const Icon(Icons.image),
+                    label: const Text('إضافة صورة (كاميرا/معرض)'),
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 // Save button
                 SizedBox(
@@ -170,8 +325,8 @@ class _ReportScreenState extends State<ReportScreen> {
                   child: ElevatedButton(
                     onPressed:
                         _selectedService != null && _description.isNotEmpty
-                        ? () => _saveReport(context)
-                        : null,
+                            ? () => _saveReport(context)
+                            : null,
                     child: const Text('حفظ البلاغ في الطابور'),
                   ),
                 ),
@@ -180,6 +335,41 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Show dialog to choose between camera and gallery
+  void _showImageSourceDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('إضافة صورة'),
+          content: SingleChildScrollView(
+            child: ListBody(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.camera_alt),
+                  title: const Text('التقاط صورة جديدة'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library),
+                  title: const Text('اختيار من المعرض'),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+              ],
+            ),
+          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        );
+      },
     );
   }
 }

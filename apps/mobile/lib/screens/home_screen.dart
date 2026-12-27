@@ -190,6 +190,12 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.phone),
             label: const Text('دليل الجهات (يعمل أوفلاين)'),
           ),
+          // Map button
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).pushNamed('/map'),
+            icon: const Icon(Icons.map),
+            label: const Text('خريطة دار السلام'),
+          ),
           const SizedBox(height: 24),
           // Bottom banner: boundary status
           Container(

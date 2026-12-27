@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:ain_el_share3_mobile/main.dart'; // For AppSettingsController
 
 /// Settings screen: access modes, privacy notice, and boundary estimate.
-/// Applies large-text and high-contrast modes via MediaQuery/Theme.
+/// Applies large-text and high-contrast modes via AppSettingsController,
+/// which propagates changes app-wide through ChangeNotifier.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -10,23 +13,10 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  String _currentMode = 'standard';
-  bool _largeText = false;
-  bool _highContrast = false;
-
-  static const Map<String, String> _modeLabels = {
-    'standard': 'وضع قياسي',
-    'simple': 'وضع بسيط',
-    'high-contrast': 'تباين عالي',
-    'large-text': 'حجم خط كبير 200%',
-  };
-
   @override
   Widget build(BuildContext context) {
-    // Adjust text scale factor based on large-text preference
-    final textScale = _largeText ? 2.0 : 1.0;
-    final brightness = Theme.of(context).brightness;
-    final colorScheme = Theme.of(context).colorScheme;
+    // Read the app-wide settings controller
+    final settings = AppSettingsController.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -39,7 +29,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
       body: MediaQuery(
-        data: MediaQuery.of(context).copyWith(textScaleFactor: textScale),
+        data: MediaQuery.of(context).copyWith(
+          // Apply the text scaler from settings; MediaQuery.of will rebuild
+          // when the scaler changes, causing widget rebuild across the app.
+          textScaleFactor: settings.largeText ? 1.35 : 1.0,
+        ),
         child: ListView(
           padding: const EdgeInsets.all(16.0),
           children: [
@@ -95,41 +89,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildAccessModeChips(BuildContext context) {
-    final entries = _modeLabels.entries.toList();
-    return Wrap(
-      spacing: 8.0,
-      runSpacing: 4.0,
-      children: entries.map((entry) {
-        final isSelected = _currentMode == entry.key;
-        final isLargeText = entry.key == 'large-text';
-        final isHighContrast = entry.key == 'high-contrast';
-
-        return ChoiceChip(
-          label: Text(entry.value),
-          selected: isSelected,
-          onSelected: (selected) {
-            if (!selected) return;
-            setState(() {
-              _currentMode = entry.key;
-              if (isLargeText) _largeText = true;
-              if (isHighContrast) _highContrast = true;
-              if (!isLargeText && !isHighContrast) {
-                // reset to defaults if switching away
-                _largeText = false;
-                _highContrast = false;
-              }
-            });
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('تم تغيير وضع العرض')));
-          },
-          selectedColor: const Color(0xFF0F766E).withOpacity(0.2),
-        );
-      }).toList(),
-    );
+  /// Reads the current mode from the inherited AppSettingsController.
+  String _currentModeFromController() {
+    final settings = AppSettingsController.of(context);
+    return settings.currentMode;
   }
 
+  /// Shows the about dialog.
   void _showAboutDialog(BuildContext context) {
     showDialog<void>(
       context: context,
@@ -149,4 +115,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
   }
+}
+
+/// Helper extension to read [AppSettingsController] from BuildContext.
+extension AppSettingsControllerExt on BuildContext {
+  AppSettingsController AppSettingsControllerOf() {
+    return ChangeNotifierProvider.of<AppSettingsController>(context);
+  }
+}
+
+/// Widget that wraps the ChoiceChip build logic, reading from the controller.
+Widget _buildAccessModeChips(BuildContext context) {
+  // Read from the global controller rather than local state
+  final settings = AppSettingsController.of(context);
+  final entries = AppSettingsController.modeLabels.entries.toList();
+  return Wrap(
+    spacing: 8.0,
+    runSpacing: 4.0,
+    children: entries.map((entry) {
+      final isSelected = settings.currentMode == entry.key;
+      final isLargeText = entry.key == 'large-text';
+      final isHighContrast = entry.key == 'high-contrast';
+
+      return ChoiceChip(
+        label: Text(entry.value),
+        selected: isSelected,
+        onSelected: (selected) {
+          if (!selected) return;
+          settings.setMode(entry.key);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('تم تغيير وضع العرض')));
+        },
+        selectedColor: const Color(0xFF0F766E).withOpacity(0.2),
+      );
+    }).toList(),
+  );
 }

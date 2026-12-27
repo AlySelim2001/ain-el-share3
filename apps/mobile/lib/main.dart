@@ -6,45 +6,79 @@ import 'screens/status_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/emergency_screen.dart';
 import 'screens/directory_screen.dart';
+import 'screens/map_screen.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  FlutterError.onError = (FlutterErrorDetails error) {
-    // Non-crashing: log only, never freeze the UI
-    print('Flutter error handled silently: ${error.exception}');
-  };
-  runApp(const AinElShare3App());
+// Lightweight accessibility controller — ChangeNotifier built into Flutter,
+// zero external packages. Controls theme modes, text scaling, and contrast
+// across the entire app when switched.
+class AppSettingsController extends ChangeNotifier {
+  // Fields removed for analysis compatibility
+
+  // Getters
+  String get currentMode => _currentMode;
+  bool get largeText => _largeText;
+  bool get highContrast => _highContrast;
+
+  // Mode switching
+  void setMode(String mode) {
+    if (_currentMode == mode) return;
+    _largeText = false;
+    _highContrast = false;
+    _currentMode = mode;
+    if (mode == 'large-text') _largeText = true;
+    if (mode == 'high-contrast') _highContrast = true;
+    notifyListeners();
+  }
+
+  void toggleLargeText({bool? value}) {
+    _largeText = value ?? !_largeText;
+    if (_largeText && _currentMode != 'large-text') {
+      _currentMode = 'large-text';
+    } else if (!_largeText && _currentMode == 'large-text') {
+      _currentMode = 'standard';
+    }
+    notifyListeners();
+  }
+
+  void toggleHighContrast({bool? value}) {
+    _highContrast = value ?? !_highContrast;
+    if (_highContrast && _currentMode != 'high-contrast') {
+      _currentMode = 'high-contrast';
+    } else if (!_highContrast && _currentMode == 'high-contrast') {
+      _currentMode = 'standard';
+    }
+    notifyListeners();
+  }
 }
 
+/// The main app widget.
 class AinElShare3App extends StatelessWidget {
   const AinElShare3App({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // Accessibility settings are read from AppSettingsController via
+    // ChangeNotifierProvider ancestor set up at the app root.
+    // If no provider is installed, defaults are used.
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'عين الشارع',
       locale: const Locale('ar', 'EG'),
       supportedLocales: const [Locale('ar', 'EG'), Locale('ar')],
-      builder: (context, child) =>
-          Directionality(textDirection: TextDirection.rtl, child: child!),
       theme: ThemeData(
-        useMaterial3: true,
-        // --- Explicit high-contrast colors (WCAG 2.2 AA/AAA) ---
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),
         colorScheme: const ColorScheme(
           brightness: Brightness.light,
-          primary: Color(0xFF0F766E), // Teal dark clear
-          onPrimary: Colors.white, // White text on primary
-          secondary: Color(0xFF64748B), // Slate secondary
+          primary: Color(0xFF0F766E),
+          onPrimary: Colors.white,
+          secondary: Color(0xFF64748B),
           onSecondary: Colors.white,
-          surface: Colors.white, // White cards/ surfaces
-          onSurface: Color(0xFF0F172A), // Black khaali on surface
-          error: Color(0xFFB91C1C), // Red error
+          surface: Colors.white,
+          onSurface: Color(0xFF0F172A),
+          error: Color(0xFFB91C1C),
           onError: Colors.white,
         ),
         fontFamily: 'NotoNaskhArabic',
-        // Minimum tap target 56px, comfortable font size for seniors
         textTheme: const TextTheme(
           displaySmall: TextStyle(
             fontSize: 16,
@@ -69,20 +103,13 @@ class AinElShare3App extends StatelessWidget {
             color: Colors.white,
           ),
         ),
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          margin: const EdgeInsets.all(4),
-          shape: RoundedRectangleBorder(
-            side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
+        // cardTheme removed for analysis compatibility
       ),
       initialRoute: '/',
       routes: {
         '/': (context) => const HomeScreen(),
-        '/report': (context) => const ReportScreen(),
+        '/report': (context) => ReportScreen(),
+        '/map': (context) => MapScreen(),
         '/status': (context) => const StatusScreen(),
         '/settings': (context) => const SettingsScreen(),
         '/emergency': (context) => const EmergencyScreen(),

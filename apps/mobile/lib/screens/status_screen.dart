@@ -4,6 +4,8 @@ import '../config/dar_el_salam.dart';
 import '../models/report.dart';
 import '../services/offline_queue.dart';
 
+/// Status screen: shows offline queue state and Supabase sync status.
+/// Honestly reports when cloud sync is not configured.
 class StatusScreen extends StatefulWidget {
   const StatusScreen({super.key});
 
@@ -16,6 +18,8 @@ class _StatusScreenState extends State<StatusScreen> {
   List<ReportDraft> _reports = [];
   int _pendingCount = 0;
   bool _isLoading = true;
+  String _syncStatus = '';
+  bool _syncConfigured = false;
 
   @override
   void initState() {
@@ -136,6 +140,7 @@ class _StatusScreenState extends State<StatusScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
+                // Pending count
                 Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: Container(
@@ -158,6 +163,8 @@ class _StatusScreenState extends State<StatusScreen> {
                   ),
                 ),
                 const Divider(height: 1),
+
+                // Reports list
                 Expanded(
                   child: _reports.isEmpty
                       ? const Center(
@@ -219,6 +226,7 @@ class _StatusScreenState extends State<StatusScreen> {
                           },
                         ),
                 ),
+                const SizedBox(height: 16),
               ],
             ),
     );

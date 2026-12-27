@@ -1,19 +1,82 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Emergency screen: official Egyptian emergency numbers for Dar El Salam.
 /// Only documented hotlines — no fake features.
-class EmergencyScreen extends StatelessWidget {
+/// Each number opens the phone dialer directly with a SnackBar fallback.
+class EmergencyScreen extends StatefulWidget {
   const EmergencyScreen({super.key});
   @override
+  State<EmergencyScreen> createState() => _EmergencyScreenState();
+}
+
+class _EmergencyScreenState extends State<EmergencyScreen> {
+  // Emergency numbers with labels and notes
+  final List<EmergencyContact> _items = const [
+    EmergencyContact(
+      label: 'طوارئ الكهرباء',
+      number: '121',
+      note: 'ابتعد عن السلك/المياه.',
+    ),
+    EmergencyContact(
+      label: 'مياه الشرب',
+      number: '125',
+      note: 'انقطاع/كسر ماسورة.',
+    ),
+    EmergencyContact(
+      label: 'الصرف الصحي',
+      number: '175',
+      note: 'طفح/انسداد/بالوعة.',
+    ),
+    EmergencyContact(
+      label: 'غاز طوارئ',
+      number: '129',
+      note: 'اقفل المحبس وافتح الشباك ولا تشعل نار.',
+    ),
+    EmergencyContact(
+      label: 'غرفة عمليات القاهرة',
+      number: '16528',
+      note: 'للبلاغات والشكاوى الحكومية.',
+    ),
+    EmergencyContact(
+      label: 'رئاسة حي دار السلام',
+      number: '0225272350',
+      note: 'للبلاغات المحلية في الحي.',
+    ),
+  ];
+
+  Future<void> _callNumber(String number) async {
+    final url = Uri(scheme: 'tel', path: number);
+    try {
+      if (await canLaunchUrl(url)) {
+        await launchUrl(url);
+      } else {
+        _showFailedSnackBar(context, 'لا يمكن فتح رقم: $number');
+      }
+    } catch (e) {
+      _showFailedSnackBar(context, 'فشل الاتصال بـ $number: $e');
+    }
+  }
+
+  void _showFailedSnackBar(BuildContext context, String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'فشل: $message',
+          style: const TextStyle(color: Colors.white),
+        ),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final items = const [
-      ('طوارئ الكهرباء', '121', 'ابتعد عن السلك/المياه.'),
-      ('مياه الشرب', '125', 'انقطاع/كسر ماسورة.'),
-      ('الصرف الصحي', '175', 'طفح/انسداد/بالوعة.'),
-      ('غاز طوارئ', '129', 'اقفل المحبس وافتح الشباك ولا تشعل نار.'),
-      ('غرفة عمليات القاهرة', '16528', 'للبلاغات والشكاوى الحكومية.'),
-      ('رئاسة حي دار السلام', '0225272350', 'للبلاغات المحلية في الحي.'),
-    ];
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: const Text('وضع الطوارئ')),
@@ -31,26 +94,41 @@ class EmergencyScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          for (final i in items)
+          for (final item in _items)
             Card(
+              color: const Color(0xFFFEF2F2),
               child: ListTile(
                 title: Text(
-                  i.$1,
+                  item.label,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                subtitle: Text(i.$3),
+                subtitle: Text(item.note),
                 trailing: Text(
-                  i.$2,
+                  item.number,
                   textDirection: TextDirection.ltr,
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
+                    color: Color(0xFFB91C1C),
                   ),
                 ),
+                onTap: () => _callNumber(item.number),
               ),
             ),
         ],
       ),
     );
   }
+}
+
+/// Model for an emergency contact with label, number, and note.
+class EmergencyContact {
+  final String label;
+  final String number;
+  final String note;
+  const EmergencyContact({
+    required this.label,
+    required this.number,
+    required this.note,
+  });
 }
