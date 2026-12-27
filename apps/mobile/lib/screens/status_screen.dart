@@ -3,12 +3,10 @@ import 'package:ain_el_share3_mobile/config/dar_el_salam.dart';
 import 'package:ain_el_share3_mobile/models/report.dart';
 import 'package:ain_el_share3_mobile/services/offline_queue.dart';
 
-/// Status screen: displays locally saved reports with their state
-/// and a count of pending reports from the offline outbox.
 class StatusScreen extends StatefulWidget {
   const StatusScreen({super.key});
   @override
-  State<StatusScreen> createState() => _StatusScreenState();
+  State<StatusScreen> createState() => _StatusScreenState;
 }
 
 class _StatusScreenState extends State<StatusScreen> {
@@ -55,8 +53,6 @@ class _StatusScreenState extends State<StatusScreen> {
         return Colors.lightGreen;
       case ReportStatus.closed:
         return Colors.grey;
-      default:
-        return Colors.grey;
     }
   }
 
@@ -76,8 +72,6 @@ class _StatusScreenState extends State<StatusScreen> {
         return 'تم الحل';
       case ReportStatus.closed:
         return 'مغلق';
-      default:
-        return 'غير معروف';
     }
   }
 
@@ -95,7 +89,6 @@ class _StatusScreenState extends State<StatusScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                // Pending count banner
                 Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: Container(
@@ -106,23 +99,18 @@ class _StatusScreenState extends State<StatusScreen> {
                       children: [
                         const Icon(Icons.remove_circle, color: Colors.orange, size: 20),
                         const SizedBox(width: 4),
-                        Text(
-                          ' $_pendingReportPending pending',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
+                        Text(' $_pendingCount pending',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ),
                 ),
                 const Divider(height: 1),
-                // Reports list
                 Expanded(
                   child: _reports.isEmpty
                       ? const Center(
-                          child: Text(
-                            'لا توجد بلاغات محفوظة بعد.',
-                            style: TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
+                          child: Text('لا توجد بلاغات محفوظة بعد.',
+                              style: TextStyle(fontSize: 16, color: Colors.grey)),
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.all(8),
@@ -142,28 +130,21 @@ class _StatusScreenState extends State<StatusScreen> {
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'المعرف المحلي: ${r.id?.substring(0, 8) ?? '—}',
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    Text(
-                                      'الحالة: $statusTitle',
-                                      style: TextStyle(
-                                        color: statusColor,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
+                                    Text('المعرف المحلي: ${r.id?.substring(0, 8) ?? '—'}',
+                                        style: const TextStyle(fontSize: 12)),
+                                    Text('الحالة: $statusTitle',
+                                        style: TextStyle(
+                                          color: statusColor,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                        )),
                                     if (r.sectorId != null)
-                                      Text(
-                                        'القطاع: ${DarElSalamConfig.officialSectors'
-                                            .firstWhere(
+                                      Text('القطاع: ${DarElSalamConfig.officialSectors
+                                          .firstWhere(
                                               (s) => s['id'] as String == r.sectorId,
-                                              orElse: () => {'name_ar': 'غير معروف'},
-                                            )[
-                                            'name_ar'] as String},
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
+                                              orElse: () => {'name_ar': 'غير Known'})[
+                                          'name_ar'] as String},
+                                        style: const TextStyle(fontSize: 12)),
                                   ],
                                 ),
                                 trailing: Icon(Icons.remove_circle,
@@ -180,7 +161,21 @@ class _StatusScreenState extends State<StatusScreen> {
   }
 
   String _serviceLabel(ReportStatus? status) {
-    // This is a bit redundant but keeps the widget self-contained
-    return '';
+    if (status == null) return '';
+    switch (status) {
+      case ReportStatus.draft:
+        return 'مسودة';
+      case ReportStatus.pendingSync:
+        return 'في طابور الإرسال';
+      case ReportStatus.synced:
+        return '已送达';
+      case ReportStatus.received:
+        return 'استلام';
+      case ReportStatus.inProgress:
+        return 'قيد المتابعة';
+      case ReportStatus.resolved:
+        return 'تم الحل';
+      case ReportStatus.closed:
+        return 'مغلق';
+    }
   }
-}

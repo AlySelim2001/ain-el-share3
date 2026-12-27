@@ -15,7 +15,6 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   ServiceCode? _selectedService;
   String _description = '';
-  String _landmark = '';
   // Currently selected sector (or null if "all" / not yet selected)
   String? _selectedSector;
   final _formKey = GlobalKey<FormState>();
@@ -102,20 +101,9 @@ class _ReportScreenState extends State<ReportScreen> {
                     border: OutlineInputBorder(),
                   ),
                   maxLines: 3,
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'يجب إدخال وصف'
-                      : null,
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty ? 'يجب إدخال وصف' : null,
                   onChanged: (value) => setState(() => _description = value),
-                ),
-                const SizedBox(height: 16),
-
-                // Landmark (optional)
-                TextFormField(
-                  decoration: const InputDecoration(
-                    labelText: 'علامة قريبة / اسم شارع (اختياري)',
-                    border: OutlineInputBorder(),
-                  ),
-                  onChanged: (value) => setState(() => _landmark = value),
                 ),
                 const SizedBox(height: 24),
 
@@ -141,6 +129,7 @@ class _ReportScreenState extends State<ReportScreen> {
   void _saveReport(BuildContext context) async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (!mounted) return;
     final report = ReportDraft.newLocal(
       tenantId: DarElSalamConfig.tenantId,
       sectorId: _selectedSector,
@@ -150,6 +139,7 @@ class _ReportScreenState extends State<ReportScreen> {
     );
 
     await OfflineQueueService().enqueue(report);
+    if (!mounted) return;
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

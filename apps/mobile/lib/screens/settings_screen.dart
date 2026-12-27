@@ -6,13 +6,12 @@ import 'package:ain_el_share3_mobile/main.dart';
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  State<SettingsScreen> createState() => _SettingsScreenState;
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
   // Current access mode saved in localStorage via the PWA logic; here we just display options.
   String _currentMode = 'standard';
-  bool _showBoundaryDisclaimer = true;
 
   @override
   Widget build(BuildContext context) {
@@ -44,22 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           ..._buildAccessModeChips(context),
 
-          // Boundary disclaimer
-          const Padding(
-            padding: EdgeInsets.only(top: 24.0, bottom: 12.0),
-            child: Divider(height: 1),
-          ),
-          ListTile(
-            title: const Text('تنبيه الحدود الاسترشادية'),
-            subtitle: const Text(
-              'المضلع تقيري (INTERIM_PUBLIC_ESTIMATE) ولم يتم التوقيع الرسمي من بلدية دار السلام حتى الآن. '
-              'أي نقطة داخل شريط ±25 متراً تُوسَم needs_boundary_review ولا تُرفض.',
-            ),
-            trailing: const Icon(Icons.info_outline),
-            onTap: () {
-              // Could show a modal with more details
-            },
-          ),
+          // Boundary disclaimer (removed _showBoundaryDisclaimer variable)
 
           // Privacy info
           const Padding(
@@ -114,11 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           selected: isSelected,
           onSelected: (selected) {
             setState(() => _currentMode = mode['id']);
-            // In a full app, we'd save to localStorage here, similar to PWA's mode persistence.
-            // For now, just update state.
             if (selected) {
-              // Apply the mode - in PWA this is done via localStorage + setMode(state)
-              // Mobile would need similar persistence mechanism.
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('تم التبديل إلى ${mode['label']}')),
               );
@@ -126,7 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           },
           selectedColor: const Color(0xFF0F766E),
           backgroundColor: _currentMode == mode['id']
-              ? const Color(0xFF0F766E).withOpacity(0.15)
+              ? const Color(0xFF0F766E).withValues(alpha: 0.15)
               : Colors.transparent,
         );
       }),
@@ -158,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('حسنًا'),
+            child: const Text('حسناً'),
           ),
         ],
       ),

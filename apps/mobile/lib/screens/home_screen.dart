@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'config/dar_el_salam.dart';
-import 'models/report.dart';
-import 'services/offline_queue.dart';
+import '../config/dar_el_salam.dart';
+import '../models/report.dart';
+import '../services/offline_queue.dart';
 
 /// Home screen for the mobile app: light dashboard with quick report buttons,
 /// emergency access, directory, and settings.
