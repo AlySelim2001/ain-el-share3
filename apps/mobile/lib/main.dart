@@ -9,6 +9,9 @@ import 'screens/settings_screen.dart';
 import 'screens/emergency_screen.dart';
 import 'screens/directory_screen.dart';
 import 'screens/map_screen.dart';
+import 'screens/community_screen.dart';
+import 'screens/badges_screen.dart';
+import 'screens/guide_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,8 +22,6 @@ void main() {
     ),
   );
 }
-
-
 
 // Lightweight accessibility controller — ChangeNotifier built into Flutter,
 // zero external packages. Controls theme modes, text scaling, and contrast
@@ -148,6 +149,9 @@ class AinElShare3App extends StatelessWidget {
         '/settings': (context) => const SettingsScreen(),
         '/emergency': (context) => const EmergencyScreen(),
         '/directory': (context) => const DirectoryScreen(),
+        '/community': (context) => const CommunityScreen(),
+        '/badges': (context) => const BadgesScreen(),
+        '/guide': (context) => const GuideScreen(),
       },
     );
   }

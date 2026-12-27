@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
+import 'package:image/image.dart' as img_lib;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ain_el_share3_mobile/config/dar_el_salam.dart';
@@ -9,8 +10,11 @@ import 'package:ain_el_share3_mobile/services/offline_queue.dart';
 /// Lightweight report screen for offline first reporting.
 /// Selects sector, category, enters description, optional landmark/photo,
 /// and saves to the offline outbox via OfflineQueueService.
+/// Supports [initialService] to pre-select a service code from home card taps.
 class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key});
+  const ReportScreen({super.key, this.initialService});
+
+  final ServiceCode? initialService;
 
   @override
   State<ReportScreen> createState() => _ReportScreenState();
@@ -32,6 +36,10 @@ class _ReportScreenState extends State<ReportScreen> {
   void initState() {
     super.initState();
     _queue = OfflineQueueService();
+    // Pre-select service from home card if provided
+    if (widget.initialService != null) {
+      _selectedService = widget.initialService;
+    }
   }
 
   // sectors variable removed: used only in build, inlined directly
@@ -46,11 +54,37 @@ class _ReportScreenState extends State<ReportScreen> {
     if (picked != null) {
       setState(() {
         _selectedImage = picked;
-        _localImagePath = picked.path;
-        // EXIF stripping is handled offline after selection;
-        // we just mark it as stripped for now since we process on device.
-        _exifStripped = true;
+        // Attempt on-device EXIF stripping by re-encoding with the `image` package.
+        // If it succeeds, we mark exifStripped = true; otherwise we keep the original path.
+        _localImagePath = _stripExifLocally(picked);
+        _exifStripped = _localImagePath !=
+            picked.path; // true only if re-encoding succeeded
       });
+    }
+  }
+
+  /// Re-encodes the picked image locally using the `image` package to strip EXIF metadata.
+  /// Returns the path of the re-encoded image, or the original path if re-encoding failed.
+  String _stripExifLocally(XFile image) {
+    try {
+      // Read the file bytes
+      final bytes = image.readAsBytesSync();
+      // Decode using the image package
+      final decoded = img_lib.decodeImage(bytes);
+      if (decoded != null) {
+        // Re-encode without EXIF (the image package strips metadata on encode)
+        final strippedBytes = img_lib.encodePng(decoded);
+        // Write to a temporary local path
+        final tempPath = '${image.path}.stripped';
+        final file = img_lib.XFile.fromData(strippedBytes);
+        file.saveTo(tempPath);
+        return tempPath;
+      }
+      // If decode failed, return original path
+      return image.path;
+    } catch (e) {
+      // On any error, keep the original path and mark as not stripped
+      return image.path;
     }
   }
 

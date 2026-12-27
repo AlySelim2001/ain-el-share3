@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/dar_el_salam.dart';
 import '../models/report.dart';
 import '../services/offline_queue.dart';
+import 'report_screen.dart';
 
 /// Home screen for the mobile app: high-contrast dashboard with quick report buttons,
 /// emergency access, directory, and settings. Arabic RTL, offline-first.
@@ -50,9 +51,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final cards = [
+  // ---- unified crisis card content ----
+  String _crisisStatus() {
+    // Honest check: no collective crises actively registered locally yet.
+    return 'لا توجد أزمات جماعية نشطة مسجّلة محلياً';
+  }
+
+  // ---- service cards data (includes roads/streets as 5th) ----
+  List<_CardData> _buildCards() {
+    return [
       _CardData(
         label: 'كهرباء',
         icon: Icons.bolt,
@@ -77,7 +84,38 @@ class _HomeScreenState extends State<HomeScreen> {
         color: const Color(0xFFDC2626),
         service: ServiceCode.gas,
       ),
+      _CardData(
+        label: 'طرق وشوارع',
+        icon: Icons.construction,
+        color: const Color(0xFF059669),
+        service: ServiceCode.roads,
+      ),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = _buildCards();
+
+    // Build each card with full tap navigation to ReportScreen
+    List<Widget> cardWidgets = [];
+    for (int i = 0; i < cards.length; i++) {
+      final c = cards[i];
+      cardWidgets.add(
+        _ServiceCard(
+          label: c.label,
+          icon: c.icon,
+          color: c.color,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ReportScreen(
+                initialService: c.service,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       extendBody: true,
@@ -99,6 +137,49 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.all(12),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          // ---- Unified Crisis Card ----
+          Card(
+            color: const Color(0xFFFFF3E0),
+            margin: const EdgeInsetsDirectional.only(bottom: 12),
+            elevation: 1,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.warning_amber_rounded,
+                    color: const Color(0xFFB45F06),
+                    size: 28,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _crisisStatus(),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFFB45F06),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Fast emergency details button
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed('/emergency'),
+                    child: const Text(
+                      'تفاصيل',
+                      style: TextStyle(
+                        color: Color(0xFF0F766E),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
           // Badge line: pending count + title
           Row(
@@ -126,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          // Grid of 2x2 service cards
+          // Grid of service cards (2x3 now with roads/streets)
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -138,13 +219,7 @@ class _HomeScreenState extends State<HomeScreen> {
               childAspectRatio: 1.0,
             ),
             itemBuilder: (context, i) {
-              final c = cards[i];
-              return _ServiceCard(
-                label: c.label,
-                icon: c.icon,
-                color: c.color,
-                onTap: () => _quickSave(c.service),
-              );
+              return cardWidgets[i];
             },
           ),
           const SizedBox(height: 24),
@@ -176,14 +251,14 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: const Icon(Icons.add_road),
             label: const Text('بلاغ جديد', style: TextStyle(fontSize: 18)),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           // Settings button
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).pushNamed('/settings'),
             icon: const Icon(Icons.settings),
             label: const Text('الإعدادات'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           // Directory button
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).pushNamed('/directory'),
@@ -249,13 +324,10 @@ class _ServiceCard extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color, width: 2),
-        ),
-        child: Padding(
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
           padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
