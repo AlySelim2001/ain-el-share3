@@ -37,7 +37,7 @@ official_sectors:
 neighbor_disambiguation:
   - id: maadi_south
     authority_district: maadi
-    reference_line_ar: "جنوب خط شارع 164 حتى سور مترو حلوان ثم شرق السكة الحديد حتى حسنين الدسوقي / أحمد زكي"
+    reference_line_ar: "جنوب خط شارع 164 حتى سور Metro حلوان ثم شرق السكة الحديد حتى حسنين الدسوقي / أحمد زكي"
   - id: basatin_east
     authority_district: basatin
     reference_streets_ar: ["شارع أحمد زكي", "شارع 77", "فايدة كامل", "البساتين العمومي", "منشية السادات", "عزبة جبريل", "العيسوية"]
@@ -63,3 +63,10 @@ hotlines:
   unified_gov_complaints: "16528"
   cairo_operations_room: ["23912136", "23907141"]
   dar_el_salam_office: "0225272350"
+
+# Boundary metadata (INTERIM_PUBLIC_ESTIMATE — pending official municipal GeoJSON)
+boundary_metadata:
+  status: "INTERIM_PUBLIC_ESTIMATE"
+  source: "OFFICIAL_BOUNDARY_HANDOFF.md — municipal boundary disambiguation (2026-12-26)"
+  updated_at: "2026-12-27T05:00:00Z"
+  note: "Boundary estimates pending official GeoJSON from Dar El Salam Municipality. Drop-in replacement when official files are received."

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { config } from './config';
+// PMTiles config: prefer VITE_PMTILES_URL env, fall back to default Supabase path
+const PMTILES_URL = import.meta.env.VITE_PMTILES_URL || `${config.mapsBaseUrl}/dar-el-salam/latest`;
 import {
   classifyBoundary,
   clampToDarElSalam,
@@ -240,25 +242,42 @@ export default function DarElSalamMap({
   }, []);
 
   async function loadAggregates() {
-    const base = config.mapsBaseUrl;
+    const base = PMTILES_URL;
     if (!base) {
       setAggregatesStatus('fallback');
       return;
     }
     try {
-      const latest = `${base}/dar-el-salam/latest`;
-      const manifestRes = await fetch(`${latest}/manifest.json`, { cache: 'no-cache' });
-      if (!manifestRes.ok) throw new Error('manifest unavailable');
+      // Try loading from PMTiles manifest first
+      const manifestRes = await fetch(`${base}/manifest.json`, { cache: 'no-cache' });
+      if (!manifestRes.ok) throw new Error('pmtiles manifest unavailable');
       const manifest = (await manifestRes.json()) as { files?: { geojson?: string } };
       const geoName = manifest?.files?.geojson || 'dar_el_salam_h3_aggregates.geojson';
-      const geoRes = await fetch(`${latest}/${geoName}`, { cache: 'no-cache' });
+      const geoRes = await fetch(`${base}/${geoName}`, { cache: 'no-cache' });
       if (!geoRes.ok) throw new Error('geojson unavailable');
       const geojson = await geoRes.json();
       const source = mapRef.current?.getSource('aggregates') as maplibregl.GeoJSONSource | undefined;
       source?.setData(geojson);
       setAggregatesStatus('live');
     } catch {
-      setAggregatesStatus('fallback');
+      // Fallback: try direct Supabase GeoJSON loading (original behavior)
+      try {
+        const baseSupa = config.mapsBaseUrl;
+        if (!baseSupa) throw new Error('no supabase url');
+        const latest = `${baseSupa}/dar-el-salam/latest`;
+        const manifestRes = await fetch(`${latest}/manifest.json`, { cache: 'no-cache' });
+        if (!manifestRes.ok) throw new Error('manifest unavailable');
+        const manifest = (await manifestRes.json()) as { files?: { geojson?: string } };
+        const geoName = manifest?.files?.geojson || 'dar_el_salam_h3_aggregates.geojson';
+        const geoRes = await fetch(`${latest}/${geoName}`, { cache: 'no-cache' });
+        if (!geoRes.ok) throw new Error('geojson unavailable');
+        const geojson = await geoRes.json();
+        const source = mapRef.current?.getSource('aggregates') as maplibregl.GeoJSONSource | undefined;
+        source?.setData(geojson);
+        setAggregatesStatus('live');
+      } catch {
+        setAggregatesStatus('fallback');
+      }
     }
   }
 
