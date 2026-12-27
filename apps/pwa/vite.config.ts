@@ -38,8 +38,12 @@ export default defineConfig({
   ],
   build: {
     target: 'es2020',
-    manualChunks: {
-      maplibre: ['maplibre-gl']
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          maplibre: ['maplibre-gl']
+        }
+      }
     }
   }
 });

@@ -4,8 +4,12 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2020',
-    manualChunks: {
-      maplibre: ['maplibre-gl']
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          maplibre: ['maplibre-gl']
+        }
+      }
     }
   }
 });
