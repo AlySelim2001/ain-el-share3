@@ -113,7 +113,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
   // --- Progress label ----
   String _progressLabel() {
     final threshold = _nextBadgeThreshold();
-    if (threshold == 0) return '已完成 (Maximum reached)';
+    if (threshold == 0) return 'مكتمل (الحد الأقصى)';
     return '${_reportsCount + _totalInitiatives} من ${threshold}';
   }
 
