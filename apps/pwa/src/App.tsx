@@ -6,6 +6,7 @@ import { listReports, pruneSynced, resetForRetry, saveReport, syncOutbox } from 
 import { stripExifToDataUrl } from './exif';
 import { imagePHash, isNearDuplicate } from './phash';
 import DarElSalamMap from './DarElSalamMap';
+import { CommunityHub } from './CommunityHub';
 import { classifyBoundary, type BoundaryCheck } from './geo';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
 
@@ -580,6 +581,7 @@ export default function App() {
             )}
           </section>
         )}
+        <CommunityHub />
       </main>
 
       <footer className="footer">

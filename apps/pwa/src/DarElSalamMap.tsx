@@ -47,6 +47,7 @@ export default function DarElSalamMap({
   onPickRef.current = onPick;
 
   const [ready, setReady] = useState(false);
+  const [is3D, setIs3D] = useState(false);
   const [showSectors, setShowSectors] = useState(true);
   const [showAxes, setShowAxes] = useState(true);
   const [showAggregates, setShowAggregates] = useState(true);
@@ -303,6 +304,17 @@ export default function DarElSalamMap({
     });
   }, [ready, showSectors, showAxes, showAggregates]);
 
+  function toggle3D() {
+    const next = !is3D;
+    setIs3D(next);
+    const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    mapRef.current?.easeTo({
+      pitch: next ? 52 : 0,
+      bearing: next ? -18 : 0,
+      duration: reduced ? 0 : 450,
+    });
+  }
+
   function recenter() {
     mapRef.current?.fitBounds(DAR_EL_SALAM_FIT_BOUNDS, { padding: 24, duration: 500, maxZoom: 15 });
   }
@@ -348,6 +360,7 @@ export default function DarElSalamMap({
     <div className="map-shell">
       {showLayers && (
         <div className="map-controls" role="group" aria-label="طبقات الخريطة وأدوات الموقع">
+          <button type="button" className={`chip ${is3D ? 'active' : ''}`} aria-pressed={is3D} onClick={toggle3D} aria-label="\u062a\u0628\u062f\u064a\u0644 \u0627\u0644\u0639\u0631\u0636 \u062b\u0644\u0627\u062b\u064a \u0627\u0644\u0623\u0628\u0639\u0627\u062f">{is3D ? '2D \u0645\u0633\u0637\u0651\u062d' : '3D \u0645\u0646\u0638\u0648\u0631'}</button>
           <button type="button" className="chip" onClick={recenter} aria-label="إعادة التمركز على دار السلام">⤢ إعادة التمركز على دار السلام</button>
           <button type="button" className={`chip ${showSectors ? 'active' : ''}`} aria-pressed={showSectors}
             onClick={() => setShowSectors((v) => !v)}>القطاعات الأربعة</button>
