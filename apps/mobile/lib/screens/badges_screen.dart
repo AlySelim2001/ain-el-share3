@@ -9,7 +9,7 @@ import '../services/offline_queue.dart';
 class BadgesScreen extends StatefulWidget {
   const BadgesScreen({super.key});
   @override
-  State<BadgesScreen> createState() => _BadgesScreenState;
+  State<BadgesScreen> createState() => _BadgesScreenState();
 }
 
 class _BadgesScreenState extends State<BadgesScreen> {

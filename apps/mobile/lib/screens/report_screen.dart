@@ -68,7 +68,7 @@ class _ReportScreenState extends State<ReportScreen> {
   String _stripExifLocally(XFile image) {
     try {
       // Read the file bytes
-      final bytes = image.readAsBytesSync();
+      final bytes = await image.readAsBytes();
       // Decode using the image package
       final decoded = img_lib.decodeImage(bytes);
       if (decoded != null) {
@@ -76,7 +76,7 @@ class _ReportScreenState extends State<ReportScreen> {
         final strippedBytes = img_lib.encodePng(decoded);
         // Write to a temporary local path
         final tempPath = '${image.path}.stripped';
-        final file = img_lib.XFile.fromData(strippedBytes);
+        final file = XFile.fromData(strippedBytes);
         file.saveTo(tempPath);
         return tempPath;
       }
