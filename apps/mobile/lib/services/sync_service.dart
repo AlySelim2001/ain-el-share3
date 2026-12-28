@@ -54,7 +54,7 @@ class SyncService {
         Uri.parse(_endpoint),
         headers: _headers(),
         body: body,
-      );
+      ).timeout(const Duration(seconds: 15));
 
       // Handle 409 Conflict as idempotent success (already exists)
       if (response.statusCode == 409) {

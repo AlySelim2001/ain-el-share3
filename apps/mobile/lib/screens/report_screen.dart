@@ -51,7 +51,7 @@ class _ReportScreenState extends State<ReportScreen> {
       maxWidth: 800,
       maxHeight: 800,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _selectedImage = picked;
         // Attempt on-device EXIF stripping by re-encoding with the `image` package.
@@ -330,7 +330,7 @@ class _ReportScreenState extends State<ReportScreen> {
                             child: Text(
                               'ملاحظة: الصورة محفوظة محلياً فقط لحين الإرسال، ولا تُشارك بيانات EXIF علناً',
                               style: TextStyle(
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   color: Colors.grey,
                                   fontStyle: FontStyle.italic),
                             ),

@@ -26,6 +26,7 @@ class _GuideScreenState extends State<GuideScreen> {
   Future<void> _loadMyCounts() async {
     try {
       final all = await _queue.all();
+      if (!mounted) return;
       setState(() {
         _myReports = all.length;
         _myInitiatives = all.where((r) {
@@ -221,7 +222,7 @@ class _GuideScreenState extends State<GuideScreen> {
                 child: const Text(
                   'حدود استرشادية: INTERIM_PUBLIC_ESTIMATE — لحين اعتماد النسخة الرسمية من الحي',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: Color(0xFF64748B),
                     fontStyle: FontStyle.italic,
                   ),

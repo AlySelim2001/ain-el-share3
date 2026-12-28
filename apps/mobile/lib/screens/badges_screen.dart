@@ -38,6 +38,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
   Future<void> _loadCounts() async {
     try {
       final all = await _queue.all();
+      if (!mounted) return;
       setState(() {
         _totalReports = all.length;
         _reportsCount = all.length;
@@ -301,7 +302,7 @@ class _BadgeCard extends StatelessWidget {
             Text(
               description,
               style: const TextStyle(
-                fontSize: 10,
+                fontSize: 12,
                 color: Color(0xFF64748B),
               ),
               textAlign: TextAlign.center,

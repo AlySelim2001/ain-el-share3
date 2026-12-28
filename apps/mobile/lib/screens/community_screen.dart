@@ -61,6 +61,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Future<void> _loadSavedInitiatives() async {
     try {
       final all = await _queue.all();
+      if (!mounted) return;
       setState(() {
         // Filter to only community-initiative-type reports
         _savedInitiatives = all.where((r) {
@@ -454,7 +455,7 @@ class _QuickIdeaRow extends StatelessWidget {
                 Text(
                   subtitle,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     color: Color(0xFF64748B),
                   ),
                 ),
@@ -498,7 +499,7 @@ class _InitiativeCountCard extends StatelessWidget {
             Text(
               label,
               style: const TextStyle(
-                fontSize: 10,
+                fontSize: 12,
                 color: Color(0xFF0F766E),
               ),
               textAlign: TextAlign.center,
@@ -559,7 +560,7 @@ class _InitiativeSummaryCard extends StatelessWidget {
                       child: Text(
                         typeLabel,
                         style: const TextStyle(
-                          fontSize: 10,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: Color(0xFF0F172A),
                         ),
@@ -576,7 +577,7 @@ class _InitiativeSummaryCard extends StatelessWidget {
                           : description
                       : 'وصف مختصر',
                   style: const TextStyle(
-                    fontSize: 9,
+                    fontSize: 12,
                     color: Color(0xFF64748B),
                   ),
                   overflow: TextOverflow.ellipsis,

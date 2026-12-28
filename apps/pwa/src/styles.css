@@ -187,3 +187,12 @@ textarea.input { min-height: 120px; resize: vertical; }
 .soon-badge { background: #e2e8f0; color: #334155; border: 1px solid #94a3b8; border-radius: 999px; padding: 2px 8px; font-size: .78rem; font-weight: 800; }
 .mode-high-contrast .map-pill.live, .mode-high-contrast .boundary-result.ok, .mode-high-contrast .boundary-result.warn { background: #111; color: #fff; border: 2px solid #22d3ee; }
 .mode-high-contrast .map-pill.fallback { background: #111; color: #fff; border: 2px solid #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
