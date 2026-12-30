@@ -194,3 +194,11 @@ All tasks from the user's request have been executed:
 5. ✅ `GAP_AUDIT_SUMMARY.md` — Updated with real status, verification results
 
 **Stopping here and waiting for approval before `git commit` or `git push`**, as requested.
+
+## Verified Status Snapshot (2026-12-30)
+- **Supabase migrations (`0001`???`0009`):** Applied and live-verified on production (`Critical: 0 ?? High: 0`); live `anon` INSERT smoke test with `ROLLBACK` returned `Success. No rows returned` after `0007` (`COALESCE(current_setting('app.role', true), '')`), `0008` (`search_path = public, extensions` for `pgcrypto`), and `0009` (tenant slug allowlist).
+- **Mobile Android APK (`build-mobile-apk.yml` run `52735551503`):** **SUCCESS** ??? `flutter analyze` passed, `6/6` RTL widget tests passed (including fixed `DropdownButtonFormField` overflow in `community_screen.dart`), `report_screen.dart` EXIF strip fixed to `async`/`await` (`86a480a`), and APK built with `--dart-define=SUPABASE_URL` + `--dart-define=SUPABASE_ANON_KEY` (public anon key only) plus `SyncService.fromEnv()`, `markSynced()`, and `connectivity_plus` (`76ef818`, `58672fe`).
+- **PWA & Dashboard tests:** `apps/pwa` `vitest` passes **`25/25`** (`3` files); `apps/dashboard` `vitest` (`geo.test.ts`) passes **`6/6`** (`1` file); `tsc --noEmit` passes for both.
+- **Map & CI fixes:** `apps/pwa/src/maps.ts` manifest path fixed to `dar-el-salam/latest/manifest.json` (`86a480a`); `daily-pmtiles.yml` cron aligned to `0 1 * * *` (`03:00` Cairo UTC+2).
+- **Web live hardening:** `PWA` and `Dashboard` deployed on Cloudflare Pages with `HSTS`, `CSP`, `prefers-reduced-motion`, `:focus-visible`, Progressive 3D (`2D / 3D` pitch toggle), and `CommunityHub` (talents, configurable awareness campaigns, ideas bank).
+- **Remaining honest gaps (non-blocking):** `N3` (`districts.boundary_geom` seed for `+/-25m` server trigger), `M5/L5` (photos stay device-local only; MediaPipe face-blur deferred), `Biome` CLI schema version alignment, optional `apps/mobile/android/` commit, and unused mobile dep cleanup (`sqlcipher_flutter_libs`).
