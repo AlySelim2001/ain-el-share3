@@ -58,9 +58,13 @@ jobs:
       - name: Build APK (split-per-abi)
         run: |
           if [ "${{ inputs.build_mode }}" = "debug" ]; then
-            flutter build apk --debug --split-per-abi
+            flutter build apk --debug --split-per-abi \
+              --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+              --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           else
-            flutter build apk --release --split-per-abi
+            flutter build apk --release --split-per-abi \
+              --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }} \
+              --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
           fi
 
       - name: Upload APK artifacts
