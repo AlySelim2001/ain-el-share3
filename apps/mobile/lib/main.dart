@@ -14,6 +14,8 @@ import 'screens/community_screen.dart';
 import 'screens/badges_screen.dart';
 import 'screens/guide_screen.dart';
 
+import 'services/offline_queue.dart';
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
@@ -151,7 +153,7 @@ class AinElShare3App extends StatelessWidget {
         '/': (context) => const HomeScreen(),
         '/report': (context) => ReportScreen(),
         '/map': (context) => MapScreen(onLocationSelected: (_) {}),
-        '/status': (context) => const StatusScreen(),
+        '/status': (context) => StatusScreen(),
         '/settings': (context) => const SettingsScreen(),
         '/emergency': (context) => const EmergencyScreen(),
         '/directory': (context) => const DirectoryScreen(),

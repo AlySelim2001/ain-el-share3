@@ -41,7 +41,8 @@ class OfflineQueueService {
             status TEXT NOT NULL
           )
         ''');
-        await db.execute('CREATE INDEX idx_outbox_status ON $_table(status, created_at)');
+        await db.execute(
+            'CREATE INDEX idx_outbox_status ON $_table(status, created_at)');
       },
     );
     return _db!;
@@ -49,7 +50,8 @@ class OfflineQueueService {
 
   Future<void> enqueue(ReportDraft report) async {
     final db = await _open();
-    await db.insert(_table, report.toMap(), conflictAlgorithm: ConflictAlgorithm.replace);
+    await db.insert(_table, report.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<ReportDraft>> pending() async {
@@ -71,17 +73,17 @@ class OfflineQueueService {
 
   Future<void> markSynced(String id) async {
     final db = await _open();
-    await db.update(_table, {'status': ReportStatus.synced.name}, where: 'id = ?', whereArgs: [id]);
+    await db.update(_table, {'status': ReportStatus.synced.name},
+        where: 'id = ?', whereArgs: [id]);
   }
 
   Future<int> pendingCount() async {
     final db = await _open();
-    final rows = await db.rawQuery('SELECT COUNT(*) c FROM $_table WHERE status = ?', [ReportStatus.pendingSync.name]);
+    final rows = await db.rawQuery(
+        'SELECT COUNT(*) c FROM $_table WHERE status = ?',
+        [ReportStatus.pendingSync.name]);
     return (rows.first['c'] as int?) ?? 0;
   }
 
-  Future<void> close() async {
-    await _db?.close();
-    _db = null;
-  }
+  // close() removed: singleton lives for the app lifetime; main() should dispose it once on exit.
 }

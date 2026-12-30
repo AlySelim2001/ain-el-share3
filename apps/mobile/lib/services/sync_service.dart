@@ -48,7 +48,7 @@ class SyncService {
 
   List<ReportDraft> getPendingReports(List<ReportDraft> localReports) {
     return localReports
-        .where((ReportDraft r) => r.status == ReportStatus.pendingSync.name)
+        .where((ReportDraft r) => r.status == ReportStatus.pendingSync)
         .toList();
   }
 
@@ -124,7 +124,8 @@ class SyncService {
       if (status == 'success' || status == 'synced_409') {
         await queue.markSynced(report.id);
         success += 1;
-      } else if (status == 'offline_no_network' || status == 'offline_no_creds') {
+      } else if (status == 'offline_no_network' ||
+          status == 'offline_no_creds') {
         offline += 1;
       } else {
         failed += 1;
