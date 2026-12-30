@@ -64,7 +64,7 @@
 - [x] `v_reports_public_safe` view: `anon` SELECT **REVOKED** by `0004_harden_public_views.sql` (kept for `authenticated` operators only). Public read is via aggregated views only (k >= 3).
 - [x] `reporter_contacts` table: RLS enabled, completely hidden from `anon`.
 - [x] `report_audit_log` table: RLS enabled, anon access denied.
-- [x] `crisis_events` table: RLS enabled, anon sees only REVOKED for anon by 0005; public reads via v_public_crisis_cards only.
+- [x] `crisis_events` table: RLS enabled, `anon` SELECT **REVOKED** by `0005_harden_further.sql`; public reads via `v_public_crisis_cards` only.
 - [x] `crisis_affected_confirmations` table: RLS enabled, restricted.
 - [x] `v_public_crisis_cards` view: based on `crisis_events` with `k_anonymity_ok = true`.
 - [x] `v_reports_public_safe` view: projection that excludes PII columns; `anon` access revoked by `0004_harden_public_views.sql` — not part of the public read path.
