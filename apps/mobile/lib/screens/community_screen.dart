@@ -297,6 +297,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 ),
                 const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   value: _selectedSector.isNotEmpty ? _selectedSector : null,
                   decoration: const InputDecoration(
                     border: OutlineInputBorder(),
