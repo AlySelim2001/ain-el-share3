@@ -116,7 +116,8 @@ DO $$
 BEGIN
   IF has_table_privilege('anon', 'public.reporter_contacts', 'SELECT')
      OR has_table_privilege('anon', 'public.report_audit_log', 'SELECT')
-     OR has_table_privilege('anon', 'public.reports', 'SELECT') THEN
+     OR has_table_privilege('anon', 'public.reports', 'SELECT')
+     OR has_table_privilege('anon', 'public.v_reports_public_safe', 'SELECT') THEN
     RAISE EXCEPTION 'RLS/GRANT failure: anon has direct SELECT on sensitive tables';
   END IF;
 END $$;

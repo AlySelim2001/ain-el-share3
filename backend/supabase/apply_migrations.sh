@@ -24,6 +24,8 @@ fi
 FILES=(
   "$MIGRATIONS_DIR/0001_initial_schema.sql"
   "$MIGRATIONS_DIR/0002_h3_audit_crisis_sla.sql"
+  "$MIGRATIONS_DIR/0003_crisis_promotion.sql"
+  "$MIGRATIONS_DIR/0004_harden_public_views.sql"
   "$SQL_DIR/seed_authorities_dar_el_salam.sql"
   "$SQL_DIR/verify_deployment.sql"
 )
