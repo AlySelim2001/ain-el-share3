@@ -31,6 +31,15 @@ export default defineConfig({
             urlPattern: ({ request }) => request.mode === 'navigate',
             handler: 'NetworkFirst',
             options: { cacheName: 'pages', networkTimeoutSeconds: 3 }
+          },
+          {
+            urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'osm-tiles',
+              expiration: { maxEntries: 120, maxAgeSeconds: 7 * 86400 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
           }
         ]
       }

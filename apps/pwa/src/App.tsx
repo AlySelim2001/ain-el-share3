@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONTACTS, OUT_OF_SCOPE, SECTORS } from './data';
 import { config } from './config';
 import { fetchMapsManifest } from './maps';
 import { listReports, pruneSynced, resetForRetry, saveReport, syncOutbox } from './outbox';
 import { stripExifToDataUrl } from './exif';
 import { imagePHash, isNearDuplicate } from './phash';
-import DarElSalamMap from './DarElSalamMap';
+const DarElSalamMap = lazy(() => import('./DarElSalamMap'));
 import { CommunityHub } from './CommunityHub';
 import { classifyBoundary, type BoundaryCheck } from './geo';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
@@ -380,12 +380,14 @@ export default function App() {
                 </select>
 
                 <label className="field-label">حدّد الموقع على الخريطة (انقر أو اسحب الدبوس)</label>
-                <DarElSalamMap
-                  picked={picked}
-                  onPick={applyPickedLocation}
-                  onGpsMessage={setNotice}
-                  height={380}
-                />
+                <Suspense fallback={<div role="status" className="muted">جارٍ تحميل الخريطة...</div>}>
+                  <DarElSalamMap
+                    picked={picked}
+                    onPick={applyPickedLocation}
+                    onGpsMessage={setNotice}
+                    height={380}
+                  />
+                </Suspense>
 
                 <div className="row">
                   <button type="button" className="btn btn-secondary" onClick={useGps}>📍 استخدم موقعي (GPS)</button>
@@ -505,12 +507,14 @@ export default function App() {
             </div>
             <div className="panel">
               <p className="muted">خريطة MapLibre GL ببلاطات OpenStreetMap الحية. المضلعات والمحاور تقريبية للاسترشاد، والنقاط المجمّعة تُقرأ يوميًا من Supabase Storage بخصوصية k-anonymity ≥ 3. انقر أو اسحب الدبوس لفحص التبعية الحدودية.</p>
-              <DarElSalamMap
-                picked={picked}
-                onPick={applyPickedLocation}
-                onGpsMessage={setNotice}
-                height={500}
-              />
+              <Suspense fallback={<div role="status" className="muted">جارٍ تحميل الخريطة...</div>}>
+                <DarElSalamMap
+                  picked={picked}
+                  onPick={applyPickedLocation}
+                  onGpsMessage={setNotice}
+                  height={500}
+                />
+              </Suspense>
               <div className="row">
                 <button type="button" className="btn btn-primary" onClick={() => go('report')}>تسجيل بلاغ بهذا الموقع</button>
                 <button type="button" className="btn btn-secondary" onClick={() => speak(boundary ? boundary.warning || boundary.message : 'خريطة دار السلام. انقر على الخريطة لفحص الموقع الحدودي.')}>🔊 اقرأ تنبيه النطاق</button>
