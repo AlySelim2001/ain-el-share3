@@ -64,7 +64,7 @@
 - [x] `v_reports_public_safe` view: `anon` SELECT **REVOKED** by `0004_harden_public_views.sql` (kept for `authenticated` operators only). Public read is via aggregated views only (k >= 3).
 - [x] `reporter_contacts` table: RLS enabled, completely hidden from `anon`.
 - [x] `report_audit_log` table: RLS enabled, anon access denied.
-- [x] `crisis_events` table: RLS enabled, anon sees only k-anonymity-safe filtered rows.
+- [x] `crisis_events` table: RLS enabled, anon sees only REVOKED for anon by 0005; public reads via v_public_crisis_cards only.
 - [x] `crisis_affected_confirmations` table: RLS enabled, restricted.
 - [x] `v_public_crisis_cards` view: based on `crisis_events` with `k_anonymity_ok = true`.
 - [x] `v_reports_public_safe` view: projection that excludes PII columns; `anon` access revoked by `0004_harden_public_views.sql` — not part of the public read path.
@@ -92,3 +92,10 @@
 - **البوابة إلى security@ain-el-share3.local لإبلاغ الثغرات** ✅
 
 *هذا المستند يتطور مع المشروع. آخر تحديث: `git log --oneline -1`*
+
+## Hardening Update (Migrations 0005 & 0006 ??? Live Verified)
+- **Reference tables locked down (`0005`, H1):** RLS enabled and default privileges revoked on `tenants`, `districts`, `sectors`, `services`, and `street_profiles`. Public read (`SELECT`) is granted on `tenants`, `districts`, `sectors`, and `services` only; `street_profiles` stays `service_role`-only.
+- **Public crisis & row-level views (`0004`/`0005`, P0/M1):** `anon` `SELECT` is revoked on `v_reports_public_safe` and `crisis_events`; public reads use aggregated views only (`v_public_crisis_cards`, `v_street_stress_index`, `v_street_service_summary`).
+- **Strict write policies & payload limits (`0005`, M2/M3):** `INSERT` policies on `reporter_contacts`, `report_audit_log`, and `crisis_affected_confirmations` require privileged `app.role`; `reports` enforces server-side `description_clean <= 500` chars and `consequences <= 4096` bytes (`NOT VALID`).
+- **Insert trigger fixes & default privileges (`0006`, C1/C2/N4):** `reports_enforce_boundary()` joins `tenants.slug` -> `districts.tenant_id` (`+/-25m` mark-not-reject once `districts.boundary_geom` is seeded); `audit_report_insert()` and `audit_report_status_change()` run as `SECURITY DEFINER` with `search_path = public`; `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated`.
+- **Photos remain device-local only (`M5 / L5`):** Report photos stay inside IndexedDB (PWA) / local storage (mobile) and are **not** included in the sync payload. Server-side upload and `MediaPipe` face/plate blurring remain deferred (`PENDING_EXTERNAL`) until an upload path is intentionally introduced.
