@@ -93,9 +93,12 @@
 
 *هذا المستند يتطور مع المشروع. آخر تحديث: `git log --oneline -1`*
 
-## Hardening Update (Migrations 0005 & 0006 ??? Live Verified)
+## Hardening Update (Migrations 0005-0009 ??? Live Verified)
 - **Reference tables locked down (`0005`, H1):** RLS enabled and default privileges revoked on `tenants`, `districts`, `sectors`, `services`, and `street_profiles`. Public read (`SELECT`) is granted on `tenants`, `districts`, `sectors`, and `services` only; `street_profiles` stays `service_role`-only.
 - **Public crisis & row-level views (`0004`/`0005`, P0/M1):** `anon` `SELECT` is revoked on `v_reports_public_safe` and `crisis_events`; public reads use aggregated views only (`v_public_crisis_cards`, `v_street_stress_index`, `v_street_service_summary`).
 - **Strict write policies & payload limits (`0005`, M2/M3):** `INSERT` policies on `reporter_contacts`, `report_audit_log`, and `crisis_affected_confirmations` require privileged `app.role`; `reports` enforces server-side `description_clean <= 500` chars and `consequences <= 4096` bytes (`NOT VALID`).
 - **Insert trigger fixes & default privileges (`0006`, C1/C2/N4):** `reports_enforce_boundary()` joins `tenants.slug` -> `districts.tenant_id` (`+/-25m` mark-not-reject once `districts.boundary_geom` is seeded); `audit_report_insert()` and `audit_report_status_change()` run as `SECURITY DEFINER` with `search_path = public`; `ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated`.
 - **Photos remain device-local only (`M5 / L5`):** Report photos stay inside IndexedDB (PWA) / local storage (mobile) and are **not** included in the sync payload. Server-side upload and `MediaPipe` face/plate blurring remain deferred (`PENDING_EXTERNAL`) until an upload path is intentionally introduced.
+- **Anonymous INSERT policy fix (`0007`, live-verified):** `reports_public_insert` uses `COALESCE(current_setting('app.role', true), '')` because PostgREST leaves `app.role` unset (`NULL`).
+- **`pgcrypto` search_path fix (`0008`, live-verified):** audit and boundary functions include `extensions` in `search_path` so `extensions.digest()` resolves cleanly on Supabase.
+- **Tenant allowlist (`0009`, N6):** `reports_public_insert` restricts `tenant_id` to known slugs in `public.tenants`.

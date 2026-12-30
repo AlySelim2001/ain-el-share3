@@ -30,6 +30,7 @@ FILES=(
   "$MIGRATIONS_DIR/0006_fix_insert_triggers.sql"
   "$MIGRATIONS_DIR/0007_fix_anon_insert_policy.sql"
   "$MIGRATIONS_DIR/0008_fix_pgcrypto_search_path.sql"
+  "$MIGRATIONS_DIR/0009_tighten_tenant_policy.sql"
   "$SQL_DIR/seed_authorities_dar_el_salam.sql"
   "$SQL_DIR/verify_deployment.sql"
 )

@@ -179,3 +179,19 @@ GROUP BY status, k_anonymity_ok
 ORDER BY status;
 
 \echo '=== Verification complete ==='
+
+-- V3 generic RLS scan: fail if any future public table forgets RLS (exclude PostGIS spatial_ref_sys)
+DO $$
+DECLARE bad text;
+BEGIN
+  SELECT string_agg(n.nspname || '.' || c.relname, ', ') INTO bad
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind = 'r'
+    AND c.relname NOT IN ('spatial_ref_sys')
+    AND c.relrowsecurity = false;
+  IF bad IS NOT NULL THEN
+    RAISE EXCEPTION 'RLS missing on public tables: %', bad;
+  END IF;
+END $$;
