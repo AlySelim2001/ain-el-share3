@@ -51,21 +51,20 @@ class _ReportScreenState extends State<ReportScreen> {
       maxWidth: 800,
       maxHeight: 800,
     );
-    if (picked != null && mounted) {
+    if (picked != null) {
+      final strippedPath = await _stripExifLocally(picked);
+      if (!mounted) return;
       setState(() {
         _selectedImage = picked;
-        // Attempt on-device EXIF stripping by re-encoding with the `image` package.
-        // If it succeeds, we mark exifStripped = true; otherwise we keep the original path.
-        _localImagePath = _stripExifLocally(picked);
-        _exifStripped = _localImagePath !=
-            picked.path; // true only if re-encoding succeeded
+        _localImagePath = strippedPath;
+        _exifStripped = strippedPath != picked.path;
       });
     }
   }
 
   /// Re-encodes the picked image locally using the `image` package to strip EXIF metadata.
   /// Returns the path of the re-encoded image, or the original path if re-encoding failed.
-  String _stripExifLocally(XFile image) {
+  Future<String> _stripExifLocally(XFile image) async {
     try {
       // Read the file bytes
       final bytes = await image.readAsBytes();
@@ -77,7 +76,7 @@ class _ReportScreenState extends State<ReportScreen> {
         // Write to a temporary local path
         final tempPath = '${image.path}.stripped';
         final file = XFile.fromData(strippedBytes);
-        file.saveTo(tempPath);
+        await file.saveTo(tempPath);
         return tempPath;
       }
       // If decode failed, return original path

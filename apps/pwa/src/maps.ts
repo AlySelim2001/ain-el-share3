@@ -16,7 +16,7 @@ export function mapsAssetUrl(fileName: string): string | null {
 
 /** Graceful fallback: never throws; returns null when maps are unavailable. */
 export async function fetchMapsManifest(timeoutMs = 4000): Promise<MapsManifest | null> {
-  const url = mapsAssetUrl('manifest.json');
+  const url = mapsAssetUrl('dar-el-salam/latest/manifest.json');
   if (!url) return null;
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
