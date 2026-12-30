@@ -83,7 +83,7 @@ END $$;
 -- 4) RLS enabled on sensitive tables
 SELECT relname AS table_name, relrowsecurity AS rls_enabled, relforcerowsecurity AS rls_forced
 FROM pg_class
-WHERE relname IN ('reports','reporter_contacts','report_audit_log','administrative_zones','streets','authorities','crisis_events','crisis_affected_confirmations')
+WHERE relname IN ('reports','reporter_contacts','report_audit_log','administrative_zones','streets','authorities','crisis_events','crisis_affected_confirmations','tenants','districts','sectors','services','street_profiles')
 ORDER BY relname;
 
 DO $$
@@ -91,7 +91,7 @@ DECLARE bad text;
 BEGIN
   SELECT string_agg(relname, ', ') INTO bad
   FROM pg_class
-  WHERE relname IN ('reports','reporter_contacts','report_audit_log','administrative_zones','streets','authorities','crisis_events','crisis_affected_confirmations')
+  WHERE relname IN ('reports','reporter_contacts','report_audit_log','administrative_zones','streets','authorities','crisis_events','crisis_affected_confirmations','tenants','districts','sectors','services','street_profiles')
     AND relrowsecurity = false;
   IF bad IS NOT NULL THEN
     RAISE EXCEPTION 'RLS is NOT enabled on sensitive tables: %', bad;
@@ -117,7 +117,10 @@ BEGIN
   IF has_table_privilege('anon', 'public.reporter_contacts', 'SELECT')
      OR has_table_privilege('anon', 'public.report_audit_log', 'SELECT')
      OR has_table_privilege('anon', 'public.reports', 'SELECT')
-     OR has_table_privilege('anon', 'public.v_reports_public_safe', 'SELECT') THEN
+     OR has_table_privilege('anon', 'public.v_reports_public_safe', 'SELECT')
+     OR has_table_privilege('anon', 'public.crisis_events', 'SELECT')
+     OR has_table_privilege('anon', 'public.crisis_affected_confirmations', 'SELECT')
+     OR has_table_privilege('anon', 'public.street_profiles', 'SELECT') THEN
     RAISE EXCEPTION 'RLS/GRANT failure: anon has direct SELECT on sensitive tables';
   END IF;
 END $$;
