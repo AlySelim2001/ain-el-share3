@@ -28,6 +28,7 @@ FILES=(
   "$MIGRATIONS_DIR/0004_harden_public_views.sql"
   "$MIGRATIONS_DIR/0005_harden_further.sql"
   "$MIGRATIONS_DIR/0006_fix_insert_triggers.sql"
+  "$MIGRATIONS_DIR/0007_fix_anon_insert_policy.sql"
   "$SQL_DIR/seed_authorities_dar_el_salam.sql"
   "$SQL_DIR/verify_deployment.sql"
 )
