@@ -1,16 +1,13 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "freellmapi/auto",
   "providers": {
-    "litellm": {
-      "name": "LiteLLM Free Fallback",
+    "freellmapi": {
+      "name": "FreeLLMAPI",
       "package": "@opencode/ai/providers/openai-compatible",
-      "settings": {
-        "baseURL": "http://127.0.0.1:4001/v1",
-        "apiKey": "local-proxy"
-      },
       "models": {
-        "coding-free": {
-          "name": "Auto Free (OpenRouter -> Gemini)"
+        "auto": {
+          "name": "FreeLLMAPI Auto Router"
         }
       }
     }
