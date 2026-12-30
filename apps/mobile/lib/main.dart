@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:provider/provider.dart';
 
@@ -99,6 +100,11 @@ class AinElShare3App extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'عين الشارع',
       locale: const Locale('ar', 'EG'),
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       supportedLocales: const [Locale('ar', 'EG'), Locale('ar')],
       theme: ThemeData(
         scaffoldBackgroundColor: const Color(0xFFF8FAFC),

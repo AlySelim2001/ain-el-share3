@@ -311,6 +311,12 @@ class _ReportScreenState extends State<ReportScreen> {
                               width: double.infinity,
                               height: 180,
                               fit: BoxFit.cover,
+                              cacheWidth: 720,
+                              filterQuality: FilterQuality.low,
+                              errorBuilder: (_, __, ___) => const SizedBox(
+                                height: 180,
+                                child: Center(child: Icon(Icons.broken_image, size: 48)),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 8),

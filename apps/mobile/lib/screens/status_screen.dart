@@ -51,19 +51,19 @@ class _StatusScreenState extends State<StatusScreen> {
   Color _statusColor(ReportStatus status) {
     switch (status) {
       case ReportStatus.draft:
-        return Colors.grey;
+        return const Color(0xFF4B5563);
       case ReportStatus.pendingSync:
-        return Colors.orange;
+        return const Color(0xFFB45309);
       case ReportStatus.synced:
-        return Colors.green;
+        return const Color(0xFF15803D);
       case ReportStatus.received:
-        return Colors.blue;
+        return const Color(0xFF1D4ED8);
       case ReportStatus.inProgress:
-        return Colors.blueAccent;
+        return const Color(0xFF1E40AF);
       case ReportStatus.resolved:
-        return Colors.lightGreen;
+        return const Color(0xFF047857);
       case ReportStatus.closed:
-        return Colors.grey;
+        return const Color(0xFF4B5563);
     }
   }
 

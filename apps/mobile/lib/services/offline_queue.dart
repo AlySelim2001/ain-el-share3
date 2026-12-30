@@ -8,6 +8,10 @@ import '../models/report.dart';
 /// Stores reports on device; sync worker uploads when network is available.
 /// IMPORTANT: no PII fields (name/phone/national id) are stored here.
 class OfflineQueueService {
+  static final OfflineQueueService instance = OfflineQueueService._internal();
+  factory OfflineQueueService() => instance;
+  OfflineQueueService._internal();
+
   static const _dbName = 'ain_el_share3_outbox.db';
   static const _table = 'outbox_reports';
   Database? _db;
