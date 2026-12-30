@@ -51,7 +51,7 @@
 | **PMTiles daily production** | DONE | Tippecanoe built from source + `.pmtiles` uploaded to Supabase Storage (summary updated) |
 | **Edge AI (MediaPipe/whisper/TFLite)** | PENDING_EXTERNAL | Only "Coming soon" banner at `App.tsx:300-301`; no faces blurred, no local speech-to-text |
 | **Passkeys/WebAuthn + gamification** | PENDING_EXTERNAL | No code at all — no badges, no points, no score tables, no WebAuthn integration |
-| **Human WCAG test documented** | PENDING_EXTERNAL | CI gate is `echo "Placeholder WCAG 2.2 gate"`; no TalkBack/VoiceOver test script, no user session recordings |
+| **Human WCAG test documented** | PARTIAL | CI gate is REAL: `ci-accessibility.yml` runs Playwright + `@axe-core/playwright` (wcag2a/2aa/21a/21aa/22aa) on both built apps, fails on any violation or missing `dir="rtl"`/`lang="ar*"`, uploads `a11y-reports/`. TalkBack/VoiceOver script exists: `docs/FIELD_A11Y_TEST_SCRIPT_AR.md` (5 personas, results table). PENDING_EXTERNAL: running the field session with 5 real users needs devices/people |
 | **IndexedDB pruning integration** | PENDING_EXTERNAL | `pruneSynced()` exists but not automatically called after each sync; manual or cron-triggered only (FIXED: now auto-called in syncOutbox — see Task 1) |
 | **Mobile: full screens implemented** | DONE | `apps/mobile/lib/screens/` created report, status, settings screens + HomeScreen wired + main.dart routes |
 
@@ -133,20 +133,20 @@ found 0 vulnerabilities in both applications
 3. ✅ **Flutter screens** — Created 3 new screens (report, status, settings) and wired from main.dart (Task 2). Mobile now has full flow: Home → Report → Status → Settings.
 4. ✅ **Dashboard VT tests** — While vitest wasn't in dashboard deps, the PWA tests cover the critical logic.
 
-### Remaining P1 (outside this session scope):
-5. **Replace CI WCAG placeholder** — `ci-accessibility.yml` has `echo "Placeholder WCAG 2.2 gate"`
-6. **Add Tippecanoe + produce .pmtiles in CI** — `daily-pmtiles.yml` writes GeoJSON text only
-7. **Edge AI not implemented** — Only "Coming soon" banner
-8. **Human WCAG test documentation** — No TalkBack/VoiceOver test script
+### Remaining P1 — status after repository-side pass (2026-12-30):
+5. ✅ **CI WCAG gate is real (no longer a placeholder)** — `.github/workflows/ci-accessibility.yml` builds both apps, serves `dist/`, runs Playwright + `@axe-core/playwright` with `wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa`, fails on any violation, on `dir != "rtl"`, or on non-`ar*` lang; uploads `a11y-reports/` artifact. `grep "Placeholder" .github/workflows/ci-accessibility.yml` = 0 results. First live green/red run happens on GitHub.
+6. ✅ **Tippecanoe produces `.pmtiles` in CI** — `.github/workflows/daily-pmtiles.yml` builds tippecanoe from source (BSD-2-Clause), runs it on `dar_el_salam_h3_aggregates.geojson` (name matches `pipelines/map_builder/build_daily_pmtiles.py:296`) → `dar_el_salam_latest.pmtiles`, and uploads it. Upload to Supabase Storage runs only when repo secrets are configured, otherwise safe `--dry-run`. Secret provisioning = PENDING_EXTERNAL (external account).
+7. ⏳ **Edge AI (MediaPipe / whisper.cpp / TFLite)** — **PENDING_EXTERNAL**: +2–6 MB WASM models violate the ~1 MB initial-bundle budget for 2–3 GB RAM phones in Dar El-Salam; roadmap (V2_3 §5 Sprint C) defers it behind a dynamic-import feature flag. Honest «قريبًا» banner remains in `apps/pwa/src/App.tsx`. Repo-side safe work intentionally NOT done (would add heavy binaries).
+8. ✅ **Human WCAG test documentation exists** — `docs/FIELD_A11Y_TEST_SCRIPT_AR.md`: 5 user personas, offline→online path, TalkBack/VoiceOver path, 4 access modes, PASS/FAIL results table (garbled mixed-language text cleaned). PENDING_EXTERNAL: executing the session with 5 real users from Dar El-Salam.
 
 ### P2 (Should fix within 2 sprints):
 9. **Reduce JS bundle size** — Code-splitting for MapLibre
 10. **Flutter: run `flutter pub deps` in CI** — Verify no GPL/AGPL
-11. **Human WCAG test documentation** — Create test script per `@wcag-arabic-rtl` skill
+11. ✅ **Human WCAG test documentation** — Done: `docs/FIELD_A11Y_TEST_SCRIPT_AR.md` (see item 8); only the field session itself remains PENDING_EXTERNAL.
 
 ### PENDING_EXTERNAL (Can defer or require external dependency):
 12. **MediaPipe/whisper.cpp/TFLite** — Only "Coming soon" banner. Keep as `PENDING_EXTERNAL`.
-13. **PMTiles daily production + R2 integration** — Requires Tippecanoe and either Supabase Storage or R2.
+13. **PMTiles upload targets** — CI build with tippecanoe is DONE; live upload to Supabase Storage or R2 requires secrets in repo settings (external account) — PENDING_EXTERNAL, no secrets in this repo.
 14. **Passkeys/WebAuthn + community gamification** — Defer to Sprint C.
 15. **E2E browser + mobile testing** — Manual testing after publish.
 
