@@ -81,7 +81,7 @@ class SyncService {
     }
   }
 
-  Future> syncAll(List<ReportDraft> localReports) async {
+  Future<Map<String, int>> syncAll(List<ReportDraft> localReports) async {
     final pending = getPendingReports(localReports);
     if (pending.isEmpty) return {'success': 0, 'failed': 0, 'offline': 0};
     int success = 0;
@@ -108,7 +108,7 @@ class SyncService {
   }
 
   /// Syncs every pending row in [queue] and marks succeeded/409 rows as synced.
-  Future> syncPendingQueue(OfflineQueueService queue) async {
+  Future<Map<String, int>> syncPendingQueue(OfflineQueueService queue) async {
     final pending = await queue.pending();
     if (pending.isEmpty) return {'success': 0, 'failed': 0, 'offline': 0};
     if (!isConfigured) {
