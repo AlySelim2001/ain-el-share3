@@ -38,9 +38,10 @@
 
 ### 2. Row-Level Security (RLS) في Supabase
 - **مفعل على tables حساسة**: `reports`، `reporter_contacts`، `report_audit_log`، `crisis_events`، `crisis_affected_confirmations`.
-- **ال ruolo `anon`** (الجمهور العام) **لا يملك** `SELECT` على tables حساسة — يُسمح له بالقراءة فقط من big Views المجملة.
+- **ال ruolo `anon`** (الجمهور العام) **لا يملك** `SELECT` على tables حساسة ولا على `v_reports_public_safe` — تم سحب صلاحية `anon` من هذه الـ view في `0004_harden_public_views.sql` (`REVOKE ALL ... FROM anon, PUBLIC`).
+- **القراءة العامة** متاحة فقط عبر **الViews المجملة** المطبقة `k-anonymity >= 3` (مثل `v_street_service_summary`، `v_public_crisis_cards`) — لا بلاغ فردي يظهر للجمهور.
 - **الدوال ذات الصلاحية `SECURITY DEFINER`** (مثل `promote_crisis_candidates()`) لها `search_path = public` وتقوم بالعمليات الآمنة فقط.
-- **التحقق**: `verify_deployment.sql` يفشل إذا رصد `anon` SELECT على tables الحساسة.
+- **التحقق**: `verify_deployment.sql` يفشل إذا رصد `anon` SELECT على tables الحساسة أو على `v_reports_public_safe`.
 
 ### 3. offline-first & no PII in aggregation
 - البلاغات تُحفظlocally أولاً، ثم Synchronised عند توفر الانترنت.
@@ -59,13 +60,14 @@
 ---
 
 ## تدقيق RLS (RLS Audit Checklist)
-- [x] `reports` table: RLS enabled, `anon` has NO SELECT privilege (only via `v_reports_public_safe` view).
+- [x] `reports` table: RLS enabled, `anon` has NO SELECT privilege.
+- [x] `v_reports_public_safe` view: `anon` SELECT **REVOKED** by `0004_harden_public_views.sql` (kept for `authenticated` operators only). Public read is via aggregated views only (k >= 3).
 - [x] `reporter_contacts` table: RLS enabled, completely hidden from `anon`.
 - [x] `report_audit_log` table: RLS enabled, anon access denied.
 - [x] `crisis_events` table: RLS enabled, anon sees only k-anonymity-safe filtered rows.
 - [x] `crisis_affected_confirmations` table: RLS enabled, restricted.
 - [x] `v_public_crisis_cards` view: based on `crisis_events` with `k_anonymity_ok = true`.
-- [x] `v_reports_public_safe` view: projection that excludes PII columns.
+- [x] `v_reports_public_safe` view: projection that excludes PII columns; `anon` access revoked by `0004_harden_public_views.sql` — not part of the public read path.
 - [x] `promote_crisis_candidates()`: `SECURITY DEFINER`, `search_path = public`, EXECUTE revoked from `PUBLIC`/`anon`/`authenticated`.
 
 ---

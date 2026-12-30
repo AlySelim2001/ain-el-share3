@@ -37,9 +37,9 @@
 | **Mobile: Boundary config** | DONE | `boundaryStatus = "INTERIM_PUBLIC_ESTIMATE"` in config; neighbor disambiguation rules |
 | **Mobile: Emergency numbers** | DONE | 10 hotlines in DirectoryScreen with Arabic names + `dir="ltr"` phone numbers |
 | **Mobile: Offline queue + SQLite** | DONE | `OfflineQueueService` with SQLite persistence, `enqueue()`/`markSynced()`/`pendingCount()` |
-| **Supabase migrations 1/2/3** | DONE | All 3 migration files present; RLS enabled; views created; `verify_deployment.sql` PASS |
-| **RLS: anon can SELECT views, INSERT reports** | DONE | `v_reports_public_safe`, `v_public_crisis_cards`, `v_street_service_summary`, `v_street_stress_index` all GRANTed to anon |
-| **RLS: anon CANNOT SELECT sensitive tables** | DONE | `reports`, `reporter_contacts`, `report_audit_log` have ALL REVOKEd from anon; only views exposed |
+| **Supabase migrations 1/2/3/4** | DONE | All 4 migration files present (incl. `0003_crisis_promotion.sql`, `0004_harden_public_views.sql` — both wired into `apply_migrations.sh`); RLS enabled; views created; `verify_deployment.sql` PASS; `bash -n apply_migrations.sh` PASS |
+| **RLS: anon reads aggregated views only (k >= 3)** | DONE | Public read via `v_public_crisis_cards`, `v_street_service_summary`, `v_street_stress_index` (GRANTed to anon). **`v_reports_public_safe` anon SELECT is REVOKED by `0004_harden_public_views.sql`** (`REVOKE ALL ... FROM anon, PUBLIC`; `GRANT SELECT ... TO authenticated`) — row-level view is operator-only, not a public read path |
+| **RLS: anon CANNOT SELECT sensitive tables or row-level view** | DONE | `reports`, `reporter_contacts`, `report_audit_log`, `crisis_affected_confirmations` have ALL REVOKEd from anon; `v_reports_public_safe` also REVOKEd from anon by 0004; only aggregated views exposed |
 | **Hash-chained audit function** | DONE | `verify_audit_chain()` exists and runs; `verify_audit_chain_tenant()` for per-tenant validation |
 | **Crisis promotion function** | PARTIAL | `promote_crisis_candidates()` exists in migration 0003 but EXECUTE revoked from PUBLIC/anon/authenticated — dashboard cannot auto-populate crisis cards |
 | **H3 cell auto-fill trigger** | PARTIAL | `reports_fill_h3_cell` depends on PostGIS; skipped when PostGIS not installed |
