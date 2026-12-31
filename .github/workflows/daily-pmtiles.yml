@@ -2,7 +2,7 @@ name: Daily PMTiles (Dar El Salam)
 
 on:
   schedule:
-    - cron: "0 1 * * *" # daily 02:15 UTC
+    - cron: "0 1 * * *" # daily 03:00 Cairo EET (01:00 UTC)
   workflow_dispatch:
     inputs:
       dry_run:

@@ -5,7 +5,16 @@ import { fetchMapsManifest } from './maps';
 import { listReports, pruneSynced, resetForRetry, saveReport, syncOutbox } from './outbox';
 import { stripExifToDataUrl } from './exif';
 import { imagePHash, isNearDuplicate } from './phash';
+
+// Lazy-loaded MapLibre component (code-split, ~268 KB gzip deferred)
 const DarElSalamMap = lazy(() => import('./DarElSalamMap'));
+
+const MapLoadingFallback = () => (
+  <div role="status" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>
+    <strong>جارٍ تحميل الخريطة...</strong><br />
+    سيتم عرض الخريطة بعد دقائق من تحميل الصفحة
+  </div>
+);
 import { CommunityHub } from './CommunityHub';
 import { classifyBoundary, type BoundaryCheck } from './geo';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
@@ -380,7 +389,7 @@ export default function App() {
                 </select>
 
                 <label className="field-label">حدّد الموقع على الخريطة (انقر أو اسحب الدبوس)</label>
-                <Suspense fallback={<div role="status" className="muted">جارٍ تحميل الخريطة...</div>}>
+                <Suspense fallback={<MapLoadingFallback />}>
                   <DarElSalamMap
                     picked={picked}
                     onPick={applyPickedLocation}
@@ -507,7 +516,7 @@ export default function App() {
             </div>
             <div className="panel">
               <p className="muted">خريطة MapLibre GL ببلاطات OpenStreetMap الحية. المضلعات والمحاور تقريبية للاسترشاد، والنقاط المجمّعة تُقرأ يوميًا من Supabase Storage بخصوصية k-anonymity ≥ 3. انقر أو اسحب الدبوس لفحص التبعية الحدودية.</p>
-              <Suspense fallback={<div role="status" className="muted">جارٍ تحميل الخريطة...</div>}>
+              <Suspense fallback={<MapLoadingFallback />}>
                 <DarElSalamMap
                   picked={picked}
                   onPick={applyPickedLocation}
