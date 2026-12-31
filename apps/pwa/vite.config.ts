@@ -40,6 +40,15 @@ export default defineConfig({
               expiration: { maxEntries: 120, maxAgeSeconds: 7 * 86400 },
               cacheableResponse: { statuses: [0, 200] }
             }
+          },
+          {
+            urlPattern: ({ url }) => url.hostname === 'a.tile.osm.org' || url.hostname === 'b.tile.osm.org' || url.hostname === 'c.tile.osm.org' || url.hostname === 'd.tile.osm.org',
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'osm-tiles-secondary',
+              expiration: { maxEntries: 60, maxAgeSeconds: 7 * 86400 },
+              cacheableResponse: { statuses: [0, 200] }
+            }
           }
         ]
       }

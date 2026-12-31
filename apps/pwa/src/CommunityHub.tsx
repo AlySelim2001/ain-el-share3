@@ -182,7 +182,7 @@ export function CommunityHub() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             <input value={tName} onChange={(e) => setTName(e.target.value)} placeholder={'\u0627\u0644\u0627\u0633\u0645'} style={{ minHeight: 48, flex: '1 1 130px', padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }} />
             <input value={tSkill} onChange={(e) => setTSkill(e.target.value)} placeholder={'\u0627\u0644\u0645\u0647\u0627\u0631\u0629 / \u0627\u0644\u062d\u0631\u0641\u0629'} style={{ minHeight: 48, flex: '1 1 150px', padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }} />
-            <select value={tSector} onChange={(e) => setTSector(e.target.value)} style={{ minHeight: 48, padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }}>
+            <select aria-label={'\u0627\u0644\u0642\u0637\u0627\u0639'} value={tSector} onChange={(e) => setTSector(e.target.value)} style={{ minHeight: 48, padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }}>
               {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
             <button type="button" style={btnStyle} onClick={addTalent}>{'\u0625\u0636\u0627\u0641\u0629'}</button>
@@ -222,10 +222,10 @@ export function CommunityHub() {
         <div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
             <input value={iTitle} onChange={(e) => setITitle(e.target.value)} placeholder={'\u0627\u0643\u062a\u0628 \u0641\u0643\u0631\u062a\u0643 \u0644\u062a\u0637\u0648\u064a\u0631 \u0627\u0644\u062d\u064a'} style={{ minHeight: 48, flex: '1 1 200px', padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }} />
-            <select value={iCat} onChange={(e) => setICat(e.target.value)} style={{ minHeight: 48, padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }}>
+            <select aria-label={'\u0627\u0644\u062d\u0645\u0644\u0629 \u0623\u0648 \u0627\u0644\u0641\u0626\u0629'} value={iCat} onChange={(e) => setICat(e.target.value)} style={{ minHeight: 48, padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }}>
               {CAMPAIGNS.map((c) => <option key={c.id} value={c.title}>{c.title}</option>)}
             </select>
-            <select value={iSector} onChange={(e) => setISector(e.target.value)} style={{ minHeight: 48, padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }}>
+            <select aria-label={'\u0627\u0644\u0642\u0637\u0627\u0639'} value={iSector} onChange={(e) => setISector(e.target.value)} style={{ minHeight: 48, padding: '0 10px', borderRadius: 10, border: '1px solid #94a3b8' }}>
               {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
             <button type="button" style={btnStyle} onClick={addIdea}>{'\u0625\u0636\u0627\u0641\u0629'}</button>

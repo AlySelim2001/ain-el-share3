@@ -1,4 +1,4 @@
-name: CI ??? Accessibility (WCAG 2.2 AA/AAA)
+name: CI ??? Accessibility (WCAG 2.2 AA only)
 
 on:
   pull_request:
@@ -39,7 +39,7 @@ jobs:
           npm install --no-audit --no-fund playwright @axe-core/playwright
           npx playwright install --with-deps chromium
 
-      - name: Run WCAG 2.2 AA accessibility audit
+      - name: Run WCAG 2.2 AA accessibility audit (checked: 2a/2aa/21a/21aa/22aa)
         run: |
           cat << 'SCRIPT' > /tmp/a11y-runner/run-a11y.mjs
           import http from 'node:http';
@@ -151,7 +151,7 @@ jobs:
           if (hasFailure) {
             process.exit(1);
           }
-          console.log('\nPASS: All apps passed RTL & WCAG 2.2 AA checks.');
+          console.log('\nPASS: All apps passed RTL & WCAG 2.2 AA checks (2A/2AA/21A/21AA/22AA only).');
           SCRIPT
           NODE_PATH=/tmp/a11y-runner/node_modules node /tmp/a11y-runner/run-a11y.mjs
 
