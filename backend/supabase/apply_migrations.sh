@@ -4,6 +4,12 @@
 # Usage:
 #   export SUPABASE_DB_URL="postgresql://..."   # from local env/CI secret manager
 #   bash backend/supabase/apply_migrations.sh
+# ---------------------------------------------------------------
+# Migration order: 0001 -> ... -> 0010_seed_boundaries_and_indexes
+# 0010 adds: boundary_geom population, GiST indexes, sector CHECK constraint,
+#            v_street_service_summary sector_code column, v_street_stress_index fix,
+#            and composite index for boundary-review sorting.
+# ---------------------------------------------------------------
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -31,6 +37,7 @@ FILES=(
   "$MIGRATIONS_DIR/0007_fix_anon_insert_policy.sql"
   "$MIGRATIONS_DIR/0008_fix_pgcrypto_search_path.sql"
   "$MIGRATIONS_DIR/0009_tighten_tenant_policy.sql"
+  "$MIGRATIONS_DIR/0010_seed_boundaries_and_indexes.sql"
   "$SQL_DIR/seed_authorities_dar_el_salam.sql"
   "$SQL_DIR/verify_deployment.sql"
 )
