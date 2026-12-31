@@ -5,6 +5,31 @@
 
 \echo '=== Ain El Share3: deployment verification ==='
 
+-- 1a) boundary_geom is populated for Dar El Salam district
+SELECT
+  d.slug,
+  d.boundary_geom IS NOT NULL AS boundary_geom_populated
+FROM public.districts d
+WHERE d.slug = 'dar_el_salam';
+
+-- 1b) sector_code exists in v_street_service_summary view
+SELECT
+  'sector_code' AS column_name,
+  CASE WHEN 'sector_code' = ANY (SELECT column_name FROM information_schema.columns
+                                   WHERE table_name = 'v_street_service_summary')
+       THEN 'YES' ELSE 'NO' END AS present;
+
+-- 1c) New indexes exist in pg_indexes
+SELECT
+  indexname,
+  tablename,
+  CASE WHEN indexdef LIKE '%(boundary_geom::geography)%' THEN 'districts boundary geog' END AS description
+FROM pg_indexes
+WHERE schemaname = 'public'
+  AND indexname LIKE 'idx_districts_boundary_geog'
+   OR indexname LIKE 'idx_reports_boundary_review'
+   OR indexname LIKE 'idx_reports_geom_geog';
+
 -- 1) Required extensions
 SELECT extname, extversion
 FROM pg_extension
