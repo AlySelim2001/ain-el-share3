@@ -39,7 +39,7 @@ jobs:
           npm install --no-audit --no-fund playwright @axe-core/playwright
           npx playwright install --with-deps chromium
 
-      - name: Run WCAG 2.2 AA accessibility audit (checked: 2a/2aa/21a/21aa/22aa)
+      - name: "Run WCAG 2.2 AA accessibility audit (checked: 2a/2aa/21a/21aa/22aa)"
         run: |
           cat << 'SCRIPT' > /tmp/a11y-runner/run-a11y.mjs
           import http from 'node:http';
