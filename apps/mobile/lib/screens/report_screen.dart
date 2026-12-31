@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img_lib;
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -62,29 +63,29 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  /// Moves EXIF stripping off the main isolate via [compute], using JPEG encoding
+  /// (quality 85) to keep file sizes small for 3G uploads and avoid UI jank (~300-900ms freeze).
+  @pragma('vm:entry-point')
+  static String _stripWorker(String imagePath) {
+    final file = File(imagePath);
+    final bytes = file.readAsBytesSync();
+    final decoded = img_lib.decodeImage(bytes);
+    if (decoded != null) {
+      // JPEG is ~3-5x smaller than PNG for photos and still strips EXIF metadata
+      final strippedBytes = img_lib.encodeJpg(decoded, quality: 85);
+      final strippedPath = '${imagePath}.stripped.jpg';
+      final out = File(strippedPath);
+      out.writeAsBytesSync(strippedBytes);
+      return strippedPath;
+    }
+    return imagePath;
+  }
+
   /// Re-encodes the picked image locally using the `image` package to strip EXIF metadata.
   /// Returns the path of the re-encoded image, or the original path if re-encoding failed.
   Future<String> _stripExifLocally(XFile image) async {
-    try {
-      // Read the file bytes
-      final bytes = await image.readAsBytes();
-      // Decode using the image package
-      final decoded = img_lib.decodeImage(bytes);
-      if (decoded != null) {
-        // Re-encode without EXIF (the image package strips metadata on encode)
-        final strippedBytes = img_lib.encodePng(decoded);
-        // Write to a temporary local path
-        final tempPath = '${image.path}.stripped';
-        final file = XFile.fromData(strippedBytes);
-        await file.saveTo(tempPath);
-        return tempPath;
-      }
-      // If decode failed, return original path
-      return image.path;
-    } catch (e) {
-      // On any error, keep the original path and mark as not stripped
-      return image.path;
-    }
+    // Offload decode+encode to a background isolate to avoid UI freeze (300–900 ms on low-end)
+    return await compute(_stripWorker, image.path);
   }
 
   Future<void> _deleteImage() async {
@@ -113,14 +114,21 @@ class _ReportScreenState extends State<ReportScreen> {
 
     try {
       await _queue.enqueue(report);
-    } catch (_) {
-      // Non-crashing: offline queue failure is not fatal
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('تعذّر الحفظ: تعذرت الكتابة المحلية'),
+          backgroundColor: const Color(0xFFB91C1C),
+        ),
+      );
+      return; // <-- do NOT show the fake "saved locally" message below
     }
     if (!mounted) return;
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('تم الحفظ محلياً في طابور الإرسال (Offline Outbox).'),
+          content: Text('تم وضع البلاغ في طابور الإرسال تمهيداً للمزامنة'),
         ),
       );
     }
@@ -315,7 +323,8 @@ class _ReportScreenState extends State<ReportScreen> {
                               filterQuality: FilterQuality.low,
                               errorBuilder: (_, __, ___) => const SizedBox(
                                 height: 180,
-                                child: Center(child: Icon(Icons.broken_image, size: 48)),
+                                child: Center(
+                                    child: Icon(Icons.broken_image, size: 48)),
                               ),
                             ),
                           ),

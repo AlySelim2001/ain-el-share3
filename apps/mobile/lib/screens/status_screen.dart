@@ -18,8 +18,6 @@ class _StatusScreenState extends State<StatusScreen> {
   List<ReportDraft> _reports = [];
   int _pendingCount = 0;
   bool _isLoading = true;
-  String _syncStatus = '';
-  bool _syncConfigured = false;
 
   @override
   void initState() {
@@ -30,19 +28,20 @@ class _StatusScreenState extends State<StatusScreen> {
 
   Future<void> _loadReports() async {
     try {
-      final pending = await _queue.pendingCount();
+      // Single query: fetch all reports and count pending in one DB round-trip
       final allReports = await _queue.all();
-      if (!mounted) return;
       setState(() {
-        _pendingCount = pending;
         _reports = allReports;
+        _pendingCount = allReports
+            .where((r) => r.status == ReportStatus.pendingSync)
+            .length;
         _isLoading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _pendingCount = 0;
         _reports = [];
+        _pendingCount = 0;
         _isLoading = false;
       });
     }

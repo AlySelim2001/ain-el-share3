@@ -40,7 +40,7 @@ jobs:
 
       - name: Generate Android platform scaffolding if missing
         run: |
-          if [ ! -d android ]; then
+          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
             echo "No android/ project found; generating Flutter Android scaffolding..."
             flutter create --platforms=android --project-name ain_el_share3_mobile .
             python3 -c "from pathlib import Path; p=Path('android/app/src/main/AndroidManifest.xml'); t=p.read_text(); a='<uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.CAMERA\"/><queries><intent><action android:name=\"android.intent.action.DIAL\"/><data android:scheme=\"tel\"/></intent></queries>'; p.write_text(t.replace('<application', a+'<application', 1) if 'android.permission.INTERNET' not in t else t); print('MANIFEST OK')"
