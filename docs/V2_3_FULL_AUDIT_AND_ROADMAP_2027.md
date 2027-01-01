@@ -19,7 +19,7 @@
 | 8 | تراخيص PWA (إنتاج) | `license-checker-rseidelsohn@4 --production --summary` | **PASS** | MIT 19 · ISC 8 · BSD-3 3 · BSD-2 2 · (MIT OR Apache-2.0) 1 · UNLICENSED 1 (الحزمة الخاصة نفسها). **صفر GPL/AGPL** |
 | 9 | تراخيص Dashboard (إنتاج) | نفس الأداة | **PASS** | مطابق لـ PWA. **صفر GPL/AGPL** |
 | 10 | تراخيص الشجرة الكاملة PWA (dev) | نفس الأداة `--summary` | **PASS** | MIT 348 · ISC 22 · BlueOak 9 · BSD 14 · Apache-2.0 7 · CC-BY-4.0 1 · (MIT OR CC0) 1 · UNLICENSED 1. **صفر GPL/AGPL** |
-| 11 | تراخيص apps/mobile | فحص `pubspec.yaml` يدويًا | **PASS** | كل التبعيات MIT/BSD/Apache-2.0 حسب التعليقات المثبتة (sqflite BSD-2، sqlcipher_flutter_libs MIT، image MIT...). تنبيه: التحقق الحقيقي يتطلب `flutter pub deps` (غير متاح هنا — لا Flutter SDK) |
+| 11 | تراخيص apps/mobile | فحص `pubspec.yaml` يدويًا | **PASS** | كل التبعيات الحالية MIT/BSD/Apache-2.0 حسب التعليقات المثبتة (sqflite BSD-2، image MIT...). `sqlcipher_flutter_libs` أُزيل (Wave 3: غير مستخدم/سبب خطأ تسجيل plugin على Android). تنبيه: التحقق الحقيقي يتطلب `flutter pub deps` (غير متاح هنا — لا Flutter SDK) |
 | 12 | أسرار / SERVICE_ROLE_KEY | `grep -RIn` شامل | **PASS** | لا قيم سرية؛ `SERVICE_ROLE_KEY` يظهر فقط كأسماء متغيرات CI (`daily-pmtiles.yml:35`) وتحذيرات `.env.example` — لا وجود له في أي كود frontend أو `dist` |
 | 13 | XSS | `grep dangerouslySetInnerHTML\|innerHTML\|eval(` | **PASS** | لا نتائج في `apps/*/src` |
 | 14 | TODO/FIXME/MOCK/DEMO | `grep` مصادر `apps/*/src`+`apps/mobile/lib`+`pipelines`+`backend` | **PASS** | فقط سطرا `placeholder=` كسمات إدخال UI + تعليق توثيقي في `dashboard/src/data.ts:18`. لا بيانات تجريبية افتراضية متبقية |

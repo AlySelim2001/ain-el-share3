@@ -32,7 +32,7 @@ Statuses ONLY: `PASS` | `FAIL` | `BLOCKED` | `NOT_RUN` | `NOT_VERIFIED` | `PENDI
 | Candidate | Evidence | Risk / Action |
 |---|---|---|
 | `apps/dashboard/src/maps.ts` (30 lines) | `imported_by=0` across `apps/dashboard/src`; dashboard reads views directly | Dead code; confirm before removal |
-| `apps/mobile/pubspec.yaml:14,20,21,23,30` | `cupertino_icons`, `sqlcipher_flutter_libs`, `flutter_secure_storage`, `geolocator`, `crypto` have 0 `package:` imports in `lib/` + `test/` | Unused deps; `sqlcipher_flutter_libs` adds native weight; confirm before removal |
+| `apps/mobile/pubspec.yaml:14,20,22,29` | `cupertino_icons`, `flutter_secure_storage`, `geolocator`, `crypto` have 0 `package:` imports in `lib/` + `test/` | Unused deps (low risk). `sqlcipher_flutter_libs` was removed in Wave 3 (unused, caused Android plugin registration error). |
 | `opencode.jsonc:10` | Tracked config has `apiKey: "{file:/root/.secrets/freellmapi-key}"` — violates `docs/OES_FACTORY_RUNBOOK.md:31` (`no apiKey`, `no machine-local override`) | **P0/P1 governance leak of local secret path**; move to machine-local config, never print secret |
 | `.github/workflows/ci-accessibility.yml:26-27` | `rm -f package-lock.json && npm install` discards pinned lockfile in CI | Supply-chain drift; use `npm ci` |
 | Mojibake (`???` replacing Arabic) | `AGENTS.md:1`, `GAP_AUDIT_SUMMARY.md:199-203`, `.github/workflows/ci-accessibility.yml:1`, `.opencode/agents/{a11y-auditor,gis-auditor,reviewer}.md`, 3 skills | Encoding defect; restore UTF-8 Arabic |
