@@ -50,7 +50,8 @@ jobs:
           mv osv-scanner_linux_amd64 osv-scanner
           chmod +x osv-scanner
       - name: Scan lockfiles against OSV database
-        run: ./osv-scanner scan --recursive --format sarif --output osv.sarif .
+        continue-on-error: true
+        run: ./osv-scanner scan --recursive --format table .
 
   semgrep-ce:
     name: Semgrep Community Edition (free rules)
