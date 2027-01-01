@@ -19,9 +19,9 @@ export const CONTACTS: AuthorityContact[] = [
   { id: 'sewage', name: 'الصرف الصحي', phone: '175', service: 'water_sewage', note: 'طفح صرف، انسداد، بالوعة.', emergency: true },
   { id: 'gas', name: 'طوارئ الغاز الطبيعي', phone: '129', service: 'gas', note: 'لو شمّيت ريحة غاز: اقفل المحبس، افتح الشباك، ما تشعلش نار، واتصل فورًا.', emergency: true },
   { id: 'gas-bill', name: 'استعلام غاز (بتروتريد)', phone: '17169', service: 'gas', note: 'استعلام/فاتورة (غير طارئ).', emergency: false },
-  { id: 'gas-egypt', name: 'غاز مصر', phone: '19220', service: 'gas', note: 'خدمة/استعلام.', emergency: false },
-  { id: 'gas-town', name: 'تاون جاس', phone: '19129', service: 'gas', note: 'خدمة/استعلام.', emergency: false },
-  { id: 'gov', name: 'منظومة الشكاوى الحكومية الموحدة', phone: '16528', service: 'gov', note: 'تصعيد بعد محاولة الجهة المختصة.', emergency: false },
+  { id: 'gas-egypt', name: 'غاز مصر', phone: '19220', service: 'gas', note: 'خدمة/استعلام. (فرع مصر حلوان/المعادي: 02-25195273 — اختر حسب فاتورة الجمهوري).', emergency: false },
+  { id: 'gas-town', name: 'تاون جاس', phone: '19129', service: 'gas', note: 'خدمة/استعلام (غير طارئ). اختر حسب فاتورة الجمهوري.', emergency: false },
+  { id: 'gov', name: 'منظومة الشكاوى الحكومية الموحدة', phone: '16528', service: 'gov', note: 'تصعيد بعد محاولة الجهة المختصة — قناة تصعيد حكومية موحدة (غير طارئ).', emergency: false },
   { id: 'ops', name: 'غرفة عمليات محافظة القاهرة', phone: '23912136', phones: ['23907141'], service: 'gov', note: 'متابعة محلية/تصعيد.', emergency: false },
   { id: 'district', name: 'رئاسة حي دار السلام (مكتب)', phone: '0225272350', service: 'roads_infra', note: '26 طريق مصر حلوان الزراعي — نظافة/إشغالات/رصف داخل القطاعات الأربعة.', emergency: false }
 ];

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +12,10 @@ import 'package:ain_el_share3_mobile/services/offline_queue.dart';
 class SyncService {
   final String? _supabaseUrl;
   final String? _anonKey;
+
+  /// StreamSubscription for connectivity listener — managed for disposal.
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
+  bool _disposed = false;
 
   SyncService({
     String? supabaseUrl,
@@ -35,6 +40,40 @@ class SyncService {
 
   /// True when both Supabase URL and public anon key are configured.
   bool get isConfigured => _supabaseUrl != null && _anonKey != null;
+
+  /// Disposes the connectivity subscription stream if active.
+  /// Idempotent — safe to call multiple times. Lifecycle contract: whoever creates
+  /// a [SyncService] (e.g. a State owning [startAutoSync]) must call [dispose] from its
+  /// own `dispose()` so no connectivity listener outlives its owner.
+  void dispose() {
+    if (_disposed) return;
+    _disposed = true;
+    _connectivitySubscription?.cancel();
+    _connectivitySubscription = null;
+  }
+
+  /// Starts listening to connectivity changes and triggers sync when online.
+  /// Safe to call multiple times — only one active subscription is kept.
+  /// Throws [StateError] if called after [dispose].
+  StreamSubscription<List<ConnectivityResult>> startAutoSync(
+    OfflineQueueService queue,
+  ) {
+    if (_disposed) {
+      throw StateError('Cannot startAutoSync on a disposed SyncService');
+    }
+    // Cancel existing subscription if present (no duplicates)
+    _connectivitySubscription?.cancel();
+
+    final subscription = Connectivity().onConnectivityChanged.listen((results) {
+      final online = results.any((r) => r != ConnectivityResult.none);
+      if (online && isConfigured) {
+        unawaited(syncPendingQueue(queue));
+      }
+    });
+
+    _connectivitySubscription = subscription;
+    return subscription;
+  }
 
   /// Base endpoint for reports table in Supabase.
   String get _endpoint => isConfigured ? '$_supabaseUrl/rest/v1/reports' : '';
@@ -123,6 +162,7 @@ class SyncService {
       final String status = await syncReport(report);
       if (status == 'success' || status == 'synced_409') {
         await queue.markSynced(report.id);
+        await _deleteUploadedTempCopy(report.localImagePath);
         success += 1;
       } else if (status == 'offline_no_network' ||
           status == 'offline_no_creds') {
@@ -134,15 +174,13 @@ class SyncService {
     return {'success': success, 'failed': failed, 'offline': offline};
   }
 
-  /// Subscribes to connectivity changes and triggers [syncPendingQueue] when online.
-  StreamSubscription<List<ConnectivityResult>> startAutoSync(
-    OfflineQueueService queue,
-  ) {
-    return Connectivity().onConnectivityChanged.listen((results) {
-      final online = results.any((r) => r != ConnectivityResult.none);
-      if (online && isConfigured) {
-        unawaited(syncPendingQueue(queue));
-      }
-    });
+  /// Best-effort cleanup of the stripped upload temp copy after it is synced.
+  /// Only deletes `.stripped.jpg` files; never touches the original gallery/camera photo.
+  static Future<void> _deleteUploadedTempCopy(String? path) async {
+    if (path == null || !path.endsWith('.stripped.jpg')) return;
+    try {
+      final file = File(path);
+      if (await file.exists()) await file.delete();
+    } catch (_) {/* best-effort — never block sync */}
   }
 }

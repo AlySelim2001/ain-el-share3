@@ -11,12 +11,50 @@ class DirectoryScreen extends StatefulWidget {
 }
 
 class _DirectoryScreenState extends State<DirectoryScreen> {
-  // Build contact entries from config, preserving order and adding click-to-call
+  // Build contact entries from config with Arabic labels and non-emergency notes.
+  // 16528 is the Unified Government Complaints System (escalation), NOT the direct Hayy.
+  // Gas: 129 for emergencies; 19129 (Town Gas) or 02-25195273 (Egypt Gas Maadi) for billing/service.
+  static const _labels = <String, String>{
+    'electricity': 'طوارئ الكهرباء',
+    'water': 'مياه الشرب',
+    'sewage': 'الصرف الصحي',
+    'gas_emergency': 'طوارئ الغاز (نفط/غاز)',
+    'gas_billing_petrotrade': 'استعلام فاتورة الغاز (بتروتريد)',
+    'gas_service_egyptgas': 'غاز مصر (خدمة)',
+    'gas_service_egyptgas_maadi': 'غاز مصر (فرع مصر حلوان/المعادي)',
+    'gas_service_towngas': 'تاون جاس (خدمة)',
+    'unified_gov_complaints': 'منظومة الشكاوى الحكومية الموحدة (تصعيد)',
+    'cairo_operations_room': 'غرفة عمليات محافظة القاهرة',
+    'cairo_operations_room_alt': 'غرفة عمليات محافظة القاهرة (بديل)',
+    'dar_el_salam_office': 'رئاسة حي دار السلام (مكتب مباشر)',
+  };
+
+  static const _notes = <String, String>{
+    'gas_emergency': 'للطوارئ الفورية: غاز 129 فقط.',
+    'gas_billing_petrotrade': 'غير طارئ: استعلام/فاتورة.',
+    'gas_service_egyptgas':
+        'غير طارئ: خدمة/استعلام — أو فرع المعادي 02-25195273.',
+    'gas_service_egyptgas_maadi':
+        'غير طارئ: فرع مصر حلوان/المعادي — اختر حسب فاتورة الجمهوري.',
+    'gas_service_towngas': 'غير طارئ: خدمة/استعلام — اختر حسب فاتورة الجمهوري.',
+    'unified_gov_complaints':
+        'تصعيد بعد محاولة الجهة المختصة — وليس رقم الحي المباشر.',
+    'dar_el_salam_office': 'مكتب مباشر: 26 طريق مصر حلوان الزراعي.',
+    'electricity': 'الطوارئ: كهرباء 121 فقط.',
+    'water': 'الطوارئ: مياه 125 فقط.',
+    'sewage': 'الطوارئ: صرف 175 فقط.',
+  };
+
   List<DirectoryContact> _buildEntries() {
     final entries = DarElSalamConfig.hotlines.entries.toList();
     return entries
         .map(
-          (e) => DirectoryContact(key: e.key, label: e.value, number: e.value),
+          (e) => DirectoryContact(
+            key: e.key,
+            label: _labels[e.key] ?? e.value,
+            number: e.value,
+            note: _notes[e.key],
+          ),
         )
         .toList();
   }
@@ -67,7 +105,8 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               e.label,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            subtitle: const Text('رقم الطوارئ'),
+            subtitle: Text(
+                e.note != null ? '${e.note} — ${e.number}' : 'رقم الطوارئ'),
             trailing: Text(
               e.number,
               textDirection: TextDirection.ltr,
@@ -90,9 +129,11 @@ class DirectoryContact {
   final String key;
   final String label;
   final String number;
+  final String? note;
   const DirectoryContact({
     required this.key,
     required this.label,
     required this.number,
+    this.note,
   });
 }

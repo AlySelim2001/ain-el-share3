@@ -31,6 +31,8 @@ class _ReportScreenState extends State<ReportScreen> {
   XFile? _selectedImage;
   bool _exifStripped = false;
   String? _localImagePath;
+  // Path of a stripped image already persisted in the offline outbox — never delete it locally.
+  String? _enqueuedImagePath;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   @override
@@ -53,7 +55,10 @@ class _ReportScreenState extends State<ReportScreen> {
       maxHeight: 800,
     );
     if (picked != null) {
+      final previousLocalPath = _localImagePath;
       final strippedPath = await _stripExifLocally(picked);
+      // Replace flow: clean up the old stripped temp file only after the new one is ready.
+      await _clearStrippedImage(previousLocalPath);
       if (!mounted) return;
       setState(() {
         _selectedImage = picked;
@@ -89,11 +94,36 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Future<void> _deleteImage() async {
+    // Clean up temporary stripped image file if it exists (never the original gallery/camera file).
+    await _clearStrippedImage();
+    if (!mounted) return;
     setState(() {
       _selectedImage = null;
       _localImagePath = null;
       _exifStripped = false;
     });
+  }
+
+  /// Deletes the on-device `.stripped.jpg` temp file when the user removes, replaces, or abandons it.
+  /// Never deletes the original gallery/camera XFile, and never deletes a file already enqueued
+  /// for offline sync (OfflineQueueService still needs [path] to upload it later).
+  Future<void> _clearStrippedImage([String? path]) async {
+    final target = path ?? _localImagePath;
+    if (target == null || !target.endsWith('.stripped.jpg')) return;
+    if (target == _enqueuedImagePath)
+      return; // referenced by outbox row awaiting upload
+    try {
+      final f = File(target);
+      if (await f.exists()) await f.delete();
+    } catch (_) {/* best-effort; don't block UI */}
+  }
+
+  @override
+  void dispose() {
+    // Fire-and-forget cleanup of an un-enqueued temp file when leaving the form.
+    // _clearStrippedImage skips _enqueuedImagePath, so submitted reports remain intact.
+    _clearStrippedImage();
+    super.dispose();
   }
 
   Future<void> _saveReport(BuildContext context) async {
@@ -112,9 +142,15 @@ class _ReportScreenState extends State<ReportScreen> {
       locationSource: 'manual',
     );
 
+    // Protect the image path BEFORE the async SQLite insert starts so dispose/replace
+    // during that await can never delete the file being enqueued.
+    final pendingImagePath = _localImagePath;
+    _enqueuedImagePath = pendingImagePath;
     try {
       await _queue.enqueue(report);
     } catch (e) {
+      // Roll back protection only if this submission is still the owner of it.
+      if (_enqueuedImagePath == pendingImagePath) _enqueuedImagePath = null;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

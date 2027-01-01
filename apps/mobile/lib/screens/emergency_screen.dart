@@ -31,17 +31,18 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
     EmergencyContact(
       label: 'غاز طوارئ',
       number: '129',
-      note: 'اقفل المحبس وافتح الشباك ولا تشعل نار.',
+      note: 'للطوارئ الفورية فقط. اقفل المحبس وافتح الشباك ولا تشعل نار.',
     ),
     EmergencyContact(
-      label: 'غرفة عمليات القاهرة',
+      label: 'منظومة الشكاوى الحكومية الموحدة (تصعيد)',
       number: '16528',
-      note: 'للبلاغات والشكاوى الحكومية.',
+      note:
+          'قناة تصعيد حكومية موحدة — وليست الرئاسة المباشرة للحي (0225272350).',
     ),
     EmergencyContact(
-      label: 'رئاسة حي دار السلام',
+      label: 'رئاسة حي دار السلام (مكتب مباشر)',
       number: '0225272350',
-      note: 'للبلاغات المحلية في الحي.',
+      note: 'للبلاغات المحلية في الحي: 26 طريق مصر حلوان الزراعي.',
     ),
   ];
 
@@ -75,9 +76,6 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return Scaffold(
       appBar: AppBar(title: const Text('وضع الطوارئ')),
       body: ListView(
@@ -115,6 +113,55 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
                 onTap: () => _callNumber(item.number),
               ),
             ),
+          const SizedBox(height: 12),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'أرقام الغاز للاستعلام والفواتير (غير طارئ فقط): تاون جاس 19129 أو غاز مصر فرع المعادي 02-25195273 — اختر حسب فاتورة الجمهوري. رقم 129 لطوارئ الغاز فقط.',
+                style: TextStyle(fontSize: 14, height: 1.5),
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              title: const Text(
+                'تاون جاس (خدمة/استعلام غير طارئ)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: const Text('للفواتير والخدمة — وليس لطوارئ التسريب.'),
+              trailing: Text(
+                '19129',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              onTap: () => _callNumber('19129'),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              title: const Text(
+                'غاز مصر — فرع مصر حلوان/المعادي (غير طارئ)',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle:
+                  const Text('للخدمة والاستعلام — اختر حسب فاتورة الجمهوري.'),
+              trailing: Text(
+                '02-25195273',
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              onTap: () => _callNumber('02-25195273'),
+            ),
+          ),
         ],
       ),
     );

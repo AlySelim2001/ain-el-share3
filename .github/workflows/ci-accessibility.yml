@@ -1,4 +1,4 @@
-name: CI ??? Accessibility (WCAG 2.2 AA only)
+name: CI إمكانية الوصول (WCAG 2.2 AA only)
 
 on:
   pull_request:

@@ -41,7 +41,8 @@ stack_policy: "100% Open-Source / Zero-Cost Free Tier (2027 Standards)"
 - **الوسائط والذكاء المحلي:** `Cloudflare R2 (Free Tier — Zero Egress)` + ضغط محلي `WebP/AVIF` + `Opus` + `Whisper Small` + `TensorFlow Lite / MediaPipe`
 - **الخصوصية والأمان:** تقليل البيانات (`Data Minimization`)، إزالة `EXIF` محليًا، تمويه الوجوه واللوحات، منع عرض أي بلاغ فردي (حد أدنى للتجميع `k-anonymity`).
 
-## 4. الشمولية والوصول الشامل (`WCAG 2.2 AA/AAA`)
+## 4. الشمولية والوصول الشامل (`WCAG 2.2 AA` mandatory, `AAA` only High-Contrast)
+- **WCAG 2.2 AA إلزامي** في جميع الشاشات (تباين نص ≥ 4.5:1، أهداف لمس ≥ 56dp، تسميات `TalkBack / ARIA`، واجهة عربية `RTL`). معيار **WCAG AAA (≥ 7:1) اختياري فقط لوضع التباين العالي (`High-Contrast`)** — متسق مع `AGENTS.md` و`ADR-0001`.
 - أوضاع متكيفة لكبار السن وغير المتعلمين (أزرار عملاقة، أيقونات، صوت بالعامية المصرية)، والمكفوفين (`TalkBack / VoiceOver` + مساعد كاميرا صوتي)، وذوي الإعاقة الحركية والسمعية.
 - دعم الهواتف الاقتصادية (2–3 جيجابايت RAM) وأقل استهلاك ممكن لباقة البيانات.
 

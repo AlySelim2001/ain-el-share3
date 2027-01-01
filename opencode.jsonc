@@ -1,25 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "model": "freellmapi/auto",
-  "provider": {
-    "freellmapi": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "FreeLLMAPI (Local Free Pool)",
-      "options": {
-        "baseURL": "http://127.0.0.1:3001/v1",
-        "apiKey": "{file:/root/.secrets/freellmapi-key}"
-      },
-      "models": {
-        "auto": {
-          "name": "FreeLLMAPI Auto Router",
-          "limit": {
-            "context": 204800,
-            "output": 65536
-          }
-        }
-      }
-    }
-  },
   "permissions": [
     { "action": "shell", "resource": "npx vitest*", "effect": "allow" },
     { "action": "shell", "resource": "git status*", "effect": "allow" },

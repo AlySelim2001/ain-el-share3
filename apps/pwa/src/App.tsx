@@ -1,13 +1,56 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONTACTS, OUT_OF_SCOPE, SECTORS } from './data';
 import { config } from './config';
 import { fetchMapsManifest } from './maps';
 import { listReports, pruneSynced, resetForRetry, saveReport, syncOutbox } from './outbox';
 import { stripExifToDataUrl } from './exif';
+
+// Simple React ErrorBoundary for Map loading failures
+interface MapErrorBoundaryProps {
+  children: React.ReactNode;
+  onRetry?: () => void;
+}
+
+class MapErrorBoundary extends React.Component<MapErrorBoundaryProps, { hasError: boolean }> {
+  constructor(props: MapErrorBoundaryProps) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(_error: Error) {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: { componentStack: string }) {
+    console.error('Map ErrorBoundary caught:', error, info);
+  }
+
+  private handleRetry = () => {
+    // Reset error state first so children re-mount, then let parent reload lazy chunk
+    this.setState({ hasError: false }, () => this.props.onRetry?.());
+  };
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div role="status" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>
+          <strong>تعذر تحميل الخريطة</strong><br />
+          حدث خطأ أثناء تحميل مكتبة MapLibre. اضغط الزر أدناه لإعادة المحاولة.
+          <button type="button" className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={this.handleRetry}>
+            إعادة المحاولة
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 import { imagePHash, isNearDuplicate } from './phash';
 
-// Lazy-loaded MapLibre component (code-split, ~268 KB gzip deferred)
-const DarElSalamMap = lazy(() => import('./DarElSalamMap'));
+// Lazy-loaded MapLibre component (code-split, ~268 KB gzip deferred).
+// Factory lets retry create a fresh lazy wrapper so a rejected chunk import is re-attempted.
+const loadMapComponent = () => lazy(() => import('./DarElSalamMap'));
 
 const MapLoadingFallback = () => (
   <div role="status" className="muted" style={{ textAlign: 'center', padding: '2rem' }}>
@@ -74,6 +117,8 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [listening, setListening] = useState(false);
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
+  const [MapComponent, setMapComponent] = useState(loadMapComponent);
+  const handleMapRetry = () => setMapComponent(() => loadMapComponent());
   const [boundary, setBoundary] = useState<BoundaryCheck | null>(null);
   const recognitionRef = useRef<any>(null);
 
@@ -389,14 +434,16 @@ export default function App() {
                 </select>
 
                 <label className="field-label">حدّد الموقع على الخريطة (انقر أو اسحب الدبوس)</label>
-                <Suspense fallback={<MapLoadingFallback />}>
-                  <DarElSalamMap
+                <MapErrorBoundary onRetry={handleMapRetry}>
+                  <Suspense fallback={<MapLoadingFallback />}>
+                  <MapComponent
                     picked={picked}
                     onPick={applyPickedLocation}
                     onGpsMessage={setNotice}
                     height={380}
                   />
                 </Suspense>
+                </MapErrorBoundary>
 
                 <div className="row">
                   <button type="button" className="btn btn-secondary" onClick={useGps}>📍 استخدم موقعي (GPS)</button>
@@ -516,14 +563,16 @@ export default function App() {
             </div>
             <div className="panel">
               <p className="muted">خريطة MapLibre GL ببلاطات OpenStreetMap الحية. المضلعات والمحاور تقريبية للاسترشاد، والنقاط المجمّعة تُقرأ يوميًا من Supabase Storage بخصوصية k-anonymity ≥ 3. انقر أو اسحب الدبوس لفحص التبعية الحدودية.</p>
-              <Suspense fallback={<MapLoadingFallback />}>
-                <DarElSalamMap
+              <MapErrorBoundary onRetry={handleMapRetry}>
+                  <Suspense fallback={<MapLoadingFallback />}>
+                <MapComponent
                   picked={picked}
                   onPick={applyPickedLocation}
                   onGpsMessage={setNotice}
                   height={500}
                 />
               </Suspense>
+              </MapErrorBoundary>
               <div className="row">
                 <button type="button" className="btn btn-primary" onClick={() => go('report')}>تسجيل بلاغ بهذا الموقع</button>
                 <button type="button" className="btn btn-secondary" onClick={() => speak(boundary ? boundary.warning || boundary.message : 'خريطة دار السلام. انقر على الخريطة لفحص الموقع الحدودي.')}>🔊 اقرأ تنبيه النطاق</button>
