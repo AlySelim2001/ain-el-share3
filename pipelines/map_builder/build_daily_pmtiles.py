@@ -360,6 +360,8 @@ def maybe_upload_to_supabase_storage(out_dir: Path, files: dict[str, Path]) -> d
         keys = [f"{prefix}/{date_tag}/{path.name}", f"{prefix}/latest/{path.name}"]
         for key in keys:
             url = f"{base_url}/storage/v1/object/{bucket}/{key}"
+            if not url.startswith("https://"):
+                raise RuntimeError("Supabase Storage URL must use https://")
             req = urllib.request.Request(
                 url,
                 data=payload,
@@ -372,6 +374,7 @@ def maybe_upload_to_supabase_storage(out_dir: Path, files: dict[str, Path]) -> d
                 },
             )
             try:
+                # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
                 with urllib.request.urlopen(req, timeout=60) as resp:
                     resp.read()
             except urllib.error.HTTPError as e:
