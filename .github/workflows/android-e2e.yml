@@ -72,8 +72,9 @@ jobs:
           curl -fsSLO https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/checksums_sha256.txt
           grep ' maestro.zip$' checksums_sha256.txt | sha256sum -c -
           unzip -qo maestro.zip -d "$HOME/.maestro"
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.maestro/bin:$PATH"
+          MAESTRO_BIN="$(dirname "$(find "$HOME/.maestro" -type f -name maestro | head -n 1)")"
+          echo "$MAESTRO_BIN" >> "$GITHUB_PATH"
+          export PATH="$MAESTRO_BIN:$PATH"
           maestro --version
 
       # Patrol (free OSS) is the recommended upgrade path for native OS permission,
