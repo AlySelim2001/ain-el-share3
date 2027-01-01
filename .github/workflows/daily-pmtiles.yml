@@ -57,8 +57,11 @@ jobs:
       - name: Detect secrets / mode
         id: mode
         shell: bash
+        env:
+          UPLOAD_TARGET: ${{ inputs.upload_target || 'supabase_storage' }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
         run: |
-          target="${{ inputs.upload_target || 'supabase_storage' }}"
+          target="$UPLOAD_TARGET"
           echo "target=$target" >> "$GITHUB_OUTPUT"
           if [ "$target" = "r2" ]; then
             required=(R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_NAME)
@@ -69,7 +72,7 @@ jobs:
           for v in "${required[@]}"; do
             if [ -z "${!v}" ]; then missing+=("$v"); fi
           done
-          if [ "${{ inputs.dry_run }}" = "true" ] || [ ${#missing[@]} -gt 0 ]; then
+          if [ "$DRY_RUN_INPUT" = "true" ] || [ ${#missing[@]} -gt 0 ]; then
             echo "dry_run=true" >> "$GITHUB_OUTPUT"
             if [ ${#missing[@]} -gt 0 ]; then
               echo "Secrets not fully configured for target=$target; running safe --dry-run (no upload). Missing: ${missing[*]}"
