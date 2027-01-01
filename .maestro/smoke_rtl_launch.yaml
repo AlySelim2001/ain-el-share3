@@ -1,0 +1,14 @@
+# Maestro (Apache 2.0) smoke flow — cloud CI only (.github/workflows/android-e2e.yml).
+# appId derived from `flutter create --project-name ain_el_share3_mobile` scaffolding in
+# build-mobile-apk.yml; NOT_VERIFIED until a committed android/app/build.gradle is confirmed.
+appId: com.example.ain_el_share3_mobile # TODO: confirm applicationId
+---
+# 1. Launch without crash from a clear initial state.
+- launchApp:
+    clearState: true
+
+# 2. Verify the Arabic RTL home title from apps/mobile/lib/screens/home_screen.dart.
+- assertVisible: "عين الشارع — دار السلام"
+
+# 3. Screenshot evidence for manual Arabic RTL visual check.
+- takeScreenshot: rtl_launch
