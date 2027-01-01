@@ -1,4 +1,4 @@
-name: CI ??? Accessibility (WCAG 2.2 AA only)
+name: CI إمكانية الوصول (WCAG 2.2 AA only)
 
 on:
   pull_request:
@@ -23,8 +23,8 @@ jobs:
 
       - name: Install app dependencies
         run: |
-          (cd apps/pwa && rm -f package-lock.json && npm install --no-audit --no-fund)
-          (cd apps/dashboard && rm -f package-lock.json && npm install --no-audit --no-fund)
+          (cd apps/pwa && npm ci)
+          (cd apps/dashboard && npm ci)
 
       - name: Build apps
         run: |
