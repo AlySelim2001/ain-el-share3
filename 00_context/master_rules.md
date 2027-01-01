@@ -35,7 +35,7 @@ stack_policy: "100% Open-Source / Zero-Cost Free Tier (2027 Standards)"
 
 ## 3. الحزمة التقنية المجانية 100% (معايير 2027)
 - **التطبيق والواجهة:** `Flutter` (Android/iOS) + `PWA` (`React + TypeScript`)
-- **Offline-First & Sync:** `SQLite (Drift)` + `SQLCipher` + `PowerSync (Free)` أو `ElectricSQL` (`CRDTs` + `Outbox Queue`)
+- **Offline-First & Sync:** `SQLite (Drift)` — lokale Verschlüsselung ist **PLANNED / NOT ENABLED** (abhängigkeit deklariert, aber nicht im Code verwendet); Fallback: Web Crypto API (PWA) + IndexedDB. `PowerSync (Free)` oder `ElectricSQL` (`CRDTs` + `Outbox Queue`) als zukünftige Option.
 - **الخرائط اليومية الحية:** `OpenStreetMap` + `MapLibre GL` + `PMTiles` (تحديث تفاضلي يومي الساعة 3 فجرًا عبر `GitHub Actions Cron`)
 - **قاعدة البيانات الجغرافية:** `Supabase (Free Tier)` (`PostgreSQL + PostGIS` + `RLS`) أو `PocketBase`
 - **الوسائط والذكاء المحلي:** `Cloudflare R2 (Free Tier — Zero Egress)` + ضغط محلي `WebP/AVIF` + `Opus` + `Whisper Small` + `TensorFlow Lite / MediaPipe`

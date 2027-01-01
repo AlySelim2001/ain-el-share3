@@ -11,7 +11,7 @@
 | **Flutter SDK** | `BSD-3-Clause` | أساسي (~12–16MB بعد `split-per-abi`) | مضمّن | React Native (`MIT`) |
 | **React + TypeScript** (PWA) | `MIT` / `Apache-2.0` | خفيف (~150KB مضغوط) | مضمّن | Preact (`MIT`) |
 | **Drift + SQLite** | `MIT` / `Public Domain` | خفيف (~1–2MB) | مضمّن | IndexedDB (في PWA) |
-| **SQLCipher** (تشفير محلي) | `BSD-Style` | صغير (~1–2MB) | مضمّن | Web Crypto API (PWA) |
+| **SQLCipher** (تشفير محلي) | `MIT` | صغير (~1–2MB) | **PLANNED / NOT ENABLED** —declared in pubspec.yaml but never wired in code; storage layer is plain SQLite (Drift) + Web Crypto API (PWA) |
 | **Workbox** (مزامنة PWA أوفلاين) | `MIT` | ضئيل (<50KB) | مضمّن | Service Worker مخصص |
 | **Material Symbols / Lucide Icons** | `Apache-2.0` / `ISC` | ضئيل (استيراد انتقائي `Tree-shaking`) | مضمّن | SVG مخصصة |
 
