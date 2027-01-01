@@ -15,7 +15,7 @@ Assume users run mid/low-end Android devices (2-3 GB RAM), unstable 3G connectiv
    - Ensure icons representing direction (arrows, back buttons) mirror properly in RTL.
    - Keep body text legible (no cramped micro-fonts) and preserve proper Arabic line-height.
 2. **WCAG 2.2 Essentials:**
-   - Minimum touch target size: `44x44` dp/px (prefer `48x48` for primary actions).
+   - Minimum touch target size: `56dp` (>= 56dp) for all interactive controls; prefer larger for primary actions.
    - Color contrast >= `4.5:1` for normal text and >= `3:1` for large text/UI icons.
    - Every icon-only button, map pin, and input must have an Arabic accessibility label.
    - Never rely on color alone to signal report status (pair with icon or text badge).

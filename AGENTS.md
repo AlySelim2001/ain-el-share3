@@ -14,4 +14,4 @@
 
 ## Reporting Format
 - Exact file paths + real command outputs; classify gaps as P0 / P1 / P2.
-- Query `context7` or `deepwiki` MCP before guessing library APIs.
+- Query `context7` MCP before guessing library APIs.
