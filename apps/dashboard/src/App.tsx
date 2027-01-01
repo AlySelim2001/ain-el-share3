@@ -3,6 +3,7 @@ import { ARTISAN_CONTRIBS, PRIORITY_LABELS, SERVICE_LABELS, SECTORS, STATUS_LABE
 import type { Priority, Service, Status } from './data';
 import { config } from './config';
 import DashboardMap, { type MapPoint } from './DashboardMap';
+import { MIN_K_ANONYMITY, applyKAnonymity } from './kAnonymity';
 
 type ReportRow = {
   id: string;
@@ -155,7 +156,7 @@ function buildRowsFromLive(summary: StreetSummaryRow[] | null, stress: StressRow
   for (const [idx, r] of (summary || []).entries()) {
     const sector = sectorFromId(r.sector_code || r.street_id || r.h3_r9_cell);
     const reports = Math.max(0, Math.round(asNumber(r.report_count, 0)));
-    if (reports < 3) continue; // enforce k-anonymity on client display too
+    if (reports < MIN_K_ANONYMITY) continue; // enforce k-anonymity on client display too
     const groupKey = String(r.street_id || r.h3_r9_cell || `${sector}-${idx}`);
     const stressRow = stressByGroup.get(groupKey) || stressByGroup.get(String(r.h3_r9_cell || ''));
     const stress = Math.max(0, Math.min(100, Math.round(asNumber(stressRow?.cssi, 0))));
@@ -295,7 +296,8 @@ export default function App() {
 
   function exportCsv() {
     const header = ['الشارع/المجموعة','القطاع','الخدمة','الأولوية','الحالة','بلاغات مجمعة','مبلّغون مستقلون','ساعات مفتوحة','SLA ساعة','مؤشر العبء'];
-    const rowsOut = filtered.map(r => [
+    // K-anonymity guard: only export aggregated data meeting MIN_K_ANONYMITY (see kAnonymity.ts).
+    const rowsOut = applyKAnonymity(filtered).map(r => [
       r.street,
       SECTORS.find(s=>s.id===r.sector)?.name || r.sector,
       SERVICE_LABELS[r.service],
@@ -328,7 +330,7 @@ export default function App() {
   const sourceDetail = source === 'live'
     ? `مصدر: v_street_service_summary + v_street_stress_index (قراءة عامة anon/RLS). آخر تحديث: ${lastUpdated || '—'}.`
     : source === 'live-empty'
-      ? `متصل بـ Supabase لكن لا توجد صفوف مجمّعة مستوفية k-anonymity ≥ 3 بعد. لا يتم عرض بيانات وهمية. آخر فحص: ${lastUpdated || '—'}.`
+      ? `متصل بـ Supabase لكن لا توجد صفوف مجمّعة مستوفية k-anonymity ≥ ${MIN_K_ANONYMITY} بعد. لا يتم عرض بيانات وهمية. آخر فحص: ${lastUpdated || '—'}.`
       : source === 'fallback'
         ? 'تم ضبط Supabase لكن تعذر قراءة العروض العامة الآن (تحقق من النشر/الصلاحيات). لا يتم عرض بيانات وهمية.'
         : 'لم يتم ضبط متغيرات Supabase العامة. لا يتم عرض بيانات وهمية.';
@@ -389,7 +391,7 @@ export default function App() {
         <div>
           <div className="eyebrow">عين الشارع — لوحة القرار</div>
           <h1>متابعة خدمات دار السلام</h1>
-          <p className="sub">تقرير مجمّع للقطاعات الأربعة. لا بيانات شخصية للمبلّغين. k-anonymity ≥ 3.</p>
+          <p className="sub">تقرير مجمّع للقطاعات الأربعة. لا بيانات شخصية للمبلّغين. k-anonymity ≥ {MIN_K_ANONYMITY}.</p>
         </div>
         <div className="header-actions">
           <button type="button" className="btn" onClick={exportCsv}>⬇ تصدير CSV</button>
@@ -410,7 +412,7 @@ export default function App() {
             <div className="crisis-stats">
               <div className="cstat"><span className="n">{crisisBanner.affected}</span><span className="l">متضررون (مجمّع)</span></div>
               <div className="cstat"><span className="n">{crisisState === 'live' ? crises.length : 0}</span><span className="l">أزمات نشطة معروضة</span></div>
-              <div className="cstat"><span className="n">≥3</span><span className="l">عتبة k-anonymity</span></div>
+              <div className="cstat"><span className="n">≥{MIN_K_ANONYMITY}</span><span className="l">عتبة k-anonymity</span></div>
             </div>
           </div>
           <div className="crisis-meta">آخر تحديث: {crisisBanner.updated} · {crisisBanner.note}</div>
@@ -507,7 +509,7 @@ export default function App() {
 
       <footer className="footer">
         <div>حي دار السلام — المنطقة الجنوبية، القاهرة. التقرير للمتابعة التشغيلية داخل النطاق فقط.</div>
-        <div className="muted small">الخصوصية: لا PII، لا مواقع منازل، تجميع k-anonymity ≥ 3. مصدر البيانات موضّح بالأعلى (حي/تجريبي/تعذر اتصال).</div>
+        <div className="muted small">الخصوصية: لا PII، لا مواقع منازل، تجميع k-anonymity ≥ {MIN_K_ANONYMITY}. مصدر البيانات موضّح بالأعلى (حي/تجريبي/تعذر اتصال).</div>
       </footer>
     </div>
   );

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MIN_K_ANONYMITY, applyKAnonymity } from '../kAnonymity';
 import {
   DAR_EL_SALAM_BOUNDARY,
   SECTOR_GEOMETRIES,
@@ -93,5 +94,49 @@ describe('k-anonymity enforcement', () => {
       const isSafe = count >= 3;
       expect(isSafe, `${count} reports should ${isSafe ? 'be' : 'not be'} k-anonymity safe`);
     });
+  });
+});
+// Export CSV k-anonymity guard tests — exercise the real applyKAnonymity() used by exportCsv
+describe('exportCsv k-anonymity guard (production applyKAnonymity)', () => {
+  it('pins MVP threshold MIN_K_ANONYMITY = 3 (ADR-0001 roadmap target is 5)', () => {
+    expect(MIN_K_ANONYMITY).toBe(3);
+  });
+
+  it('applyKAnonymity filters out rows below MIN_K_ANONYMITY by default', () => {
+    const testRows = [
+      { reports: 2, sector: 'malaa_north' },
+      { reports: 3, sector: 'malaa_south' },
+      { reports: 5, sector: 'geziret_dar_el_salam' },
+      { reports: 1, sector: 'hadayek_el_maadi_dar_el_salam' },
+      { reports: 4, sector: 'malaa_north' },
+    ];
+
+    const guarded = applyKAnonymity(testRows);
+
+    expect(guarded.map(r => r.reports)).toEqual([3, 5, 4]);
+    expect(guarded.map(r => r.reports)).toEqual(
+      testRows.filter(r => r.reports >= MIN_K_ANONYMITY).map(r => r.reports),
+    );
+  });
+
+  it('applyKAnonymity excludes every row when all are below threshold', () => {
+    const belowThreshold = [
+      { reports: 1, sector: 'hadayek_el_maadi_dar_el_salam' },
+      { reports: 2, sector: 'malaa_south' },
+      { reports: 0, sector: 'geziret_dar_el_salam' },
+    ];
+
+    expect(applyKAnonymity(belowThreshold)).toEqual([]);
+  });
+
+  it('applyKAnonymity keeps all rows when all meet MIN_K_ANONYMITY and honors explicit minK (e.g. 5)', () => {
+    const allSafe = [
+      { reports: 3, sector: 'malaa_north' },
+      { reports: 10, sector: 'malaa_south' },
+      { reports: 15, sector: 'geziret_dar_el_salam' },
+    ];
+
+    expect(applyKAnonymity(allSafe)).toEqual(allSafe);
+    expect(applyKAnonymity(allSafe, 5).map(r => r.reports)).toEqual([10, 15]);
   });
 });

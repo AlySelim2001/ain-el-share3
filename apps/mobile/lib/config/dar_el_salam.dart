@@ -53,7 +53,8 @@ class DarElSalamConfig {
       'id': 'hadayek_el_maadi_dar_el_salam',
       'name_ar': 'قطاع حدائق المعادي التابع لدار السلام فقط',
       'isBorderBuffer': true,
-      'notes_ar': 'يُفصل عن قطاع المعادي جنوب خط شارع 164 / سور مترو حلوان / حسنين الدسوقي / أحمد زكي، وعن البساتين شرق المترو.',
+      'notes_ar':
+          'يُفصل عن قطاع المعادي جنوب خط شارع 164 / سور مترو حلوان / حسنين الدسوقي / أحمد زكي، وعن البساتين شرق المترو.',
       'boundary_status': "INTERIM_PUBLIC_ESTIMATE",
       'source': "OFFICIAL_BOUNDARY_HANDOFF.md",
       'updated_at': "2026-12-27T05:00:00Z",
@@ -66,12 +67,16 @@ class DarElSalamConfig {
       'goes_to': 'حي/قسم المعادي (خارج نطاق دار السلام)',
     },
     {
-      'area': 'شرق المترو (أحمد زكي، 77، فايدة كامل، البساتين، منشية السادات، عزبة جبريل، العيسوية)',
+      'area':
+          'شرق المترو (أحمد زكي، 77، فايدة كامل، البساتين، منشية السادات، عزبة جبريل، العيسوية)',
       'goes_to': 'حي/قسم البساتين (خارج النطاق)',
     },
     {'area': 'شياخة أثر النبي', 'goes_to': 'حي مصر القديمة (خارج النطاق)'},
   ];
 
+  // Gas non-emergency: 129 is for EMERGENCY only. For billing/service use
+// Town Gas 19129 or Egypt Gas Maadi branch 02-25195273 depending on bill.
+// 16528 is the Unified Government Complaints System (escalation), NOT the direct Hayy.
   static const hotlines = <String, String>{
     'electricity': '121',
     'water': '125',
@@ -79,6 +84,7 @@ class DarElSalamConfig {
     'gas_emergency': '129',
     'gas_billing_petrotrade': '17169',
     'gas_service_egyptgas': '19220',
+    'gas_service_egyptgas_maadi': '02-25195273',
     'gas_service_towngas': '19129',
     'unified_gov_complaints': '16528',
     'cairo_operations_room': '23912136',

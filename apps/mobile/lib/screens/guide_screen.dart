@@ -136,8 +136,8 @@ class _GuideScreenState extends State<GuideScreen> {
       {'label': 'مياه الشرب', 'number': '125'},
       {'label': 'الصرف الصحي', 'number': '175'},
       {'label': 'غاز طوارئ', 'number': '129'},
-      {'label': 'غرفة عمليات القاهرة', 'number': '16528'},
-      {'label': 'رئاسة حي دار السلام', 'number': '0225272350'},
+      {'label': 'منظومة الشكاوى الحكومية (تصعيد)', 'number': '16528'},
+      {'label': 'رئاسة حي دار السلام (مكتب)', 'number': '0225272350'},
     ];
 
     return [
@@ -157,6 +157,17 @@ class _GuideScreenState extends State<GuideScreen> {
             label: n['label']!,
             number: n['number']!,
           )),
+      const SizedBox(height: 8),
+      const Padding(
+        padding: EdgeInsets.all(8),
+        child: Text(
+          'ملاحظة: 129 لطوارئ الغاز فقط. للخدمة والاستعلام غير الطارئ: تاون جاس 19129 أو غاز مصر فرع المعادي 02-25195273 حسب فاتورة الجمهوري. الرقم 16528 لمنظومة الشكاوى الحكومية (تصعيد)، ومكتب الحي المباشر 0225272350.',
+          style: TextStyle(
+              fontSize: 13,
+              fontStyle: FontStyle.italic,
+              color: Color(0xFF475569)),
+        ),
+      ),
       const SizedBox(height: 16),
     ];
   }
