@@ -17,7 +17,8 @@ class DarElSalamConfig {
   static const kAnonymityMinReports = 3;
   static const borderBufferMeters = 25;
   static const stripExifOnDevice = true;
-  static const blurFacesAndPlatesOnDevice = true;
+  // MediaPipe on-device face/plate blurring is not implemented yet; keep false until wired.
+  static const blurFacesAndPlatesOnDevice = false;
 
   // Boundary status (INTERIM_PUBLIC_ESTIMATE until official municipal GeoJSON is received)
   static const boundaryStatus = "INTERIM_PUBLIC_ESTIMATE";

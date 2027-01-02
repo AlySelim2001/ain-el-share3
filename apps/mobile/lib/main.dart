@@ -15,6 +15,7 @@ import 'screens/badges_screen.dart';
 import 'screens/guide_screen.dart';
 
 import 'services/offline_queue.dart';
+import 'services/sync_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -90,8 +91,34 @@ class AppSettingsController extends ChangeNotifier {
 }
 
 /// The main app widget.
-class AinElShare3App extends StatelessWidget {
+class AinElShare3App extends StatefulWidget {
   const AinElShare3App({super.key});
+
+  @override
+  State<AinElShare3App> createState() => _AinElShare3AppState();
+}
+
+class _AinElShare3AppState extends State<AinElShare3App> {
+  SyncService? _syncService;
+
+  @override
+  void initState() {
+    super.initState();
+    final syncService = SyncService.fromEnv();
+    // Guard auto-sync behind configured env to avoid MissingPluginException/broken
+    // startup in unconfigured test/dev environments (no SUPABASE_URL/ANON_KEY).
+    if (syncService.isConfigured) {
+      _syncService = syncService;
+      // startAutoSync returns a StreamSubscription; SyncService owns/cancels it on dispose.
+      _syncService!.startAutoSync(OfflineQueueService());
+    }
+  }
+
+  @override
+  void dispose() {
+    _syncService?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

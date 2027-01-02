@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { ARTISAN_CONTRIBS, PRIORITY_LABELS, SERVICE_LABELS, SECTORS, STATUS_LABELS } from './data';
 import type { Priority, Service, Status } from './data';
 import { config } from './config';
-import DashboardMap, { type MapPoint } from './DashboardMap';
+import type { MapPoint } from './DashboardMap';
 import { MIN_K_ANONYMITY, applyKAnonymity } from './kAnonymity';
+
+const DashboardMap = lazy(() => import('./DashboardMap'));
 
 type ReportRow = {
   id: string;
@@ -443,12 +445,14 @@ export default function App() {
             <h2>خريطة دار السلام — دوائر الأولوية المجمّعة</h2>
             <span className="muted small">OpenStreetMap + MapLibre GL · بدون نقاط فردية</span>
           </div>
-          <DashboardMap points={mapPoints} sourceLabel={
-            source === 'live' ? 'بيانات حية مجمّعة (Supabase)'
-            : source === 'live-empty' ? 'Supabase متصل — لا بيانات مجمّعة كافية (k<3)'
-            : source === 'fallback' ? 'تعذر قراءة Supabase — لا بيانات معروضة'
-            : 'وضع تجريبي — لا بيانات حية'
-          } />
+          <Suspense fallback={<div className="muted small" role="status" aria-live="polite" style={{ padding: '1rem', textAlign: 'center' }}>جارٍ تحميل الخريطة…</div>}>
+            <DashboardMap points={mapPoints} sourceLabel={
+              source === 'live' ? 'بيانات حية مجمّعة (Supabase)'
+              : source === 'live-empty' ? 'Supabase متصل — لا بيانات مجمّعة كافية (k<3)'
+              : source === 'fallback' ? 'تعذر قراءة Supabase — لا بيانات معروضة'
+              : 'وضع تجريبي — لا بيانات حية'
+            } />
+          </Suspense>
         </section>
 
         <section className="panel" aria-label="الفلاتر">
