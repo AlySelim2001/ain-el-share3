@@ -14,7 +14,7 @@ dependencies:
   cupertino_icons: ^1.0.8        # MIT
   provider: ^6.0.0              # MIT
   uuid: ^4.5.1                    # MIT
-  path_provider: ^2.1.5           # BSD-3-Clause
+  path_provider: ^2.1.7           # BSD-3-Clause
   path: ^1.9.0                    # BSD-3-Clause
   sqflite: ^2.3.0                # BSD-2-Clause
   flutter_secure_storage: ^9.2.2  # BSD-3-Clause
