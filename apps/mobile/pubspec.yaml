@@ -1,7 +1,7 @@
 name: ain_el_share3_mobile
 description: "عين الشارع — تطبيق Flutter لخدمة سكان دار السلام (أوفلاين-أول، خصوصية افتراضيًا)."
 publish_to: "none"
-version: 0.1.0+1
+version: 4.0.0+4
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

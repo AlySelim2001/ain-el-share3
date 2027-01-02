@@ -41,6 +41,9 @@ FILES=(
   "$MIGRATIONS_DIR/0011_lock_initial_report_status.sql"
   "$MIGRATIONS_DIR/0012_directory_and_sharing.sql"
   "$MIGRATIONS_DIR/0013_vouch_rate_limit.sql"
+  "$MIGRATIONS_DIR/0014_authority_directory_rls.sql"
+  "$MIGRATIONS_DIR/0015_community_campaigns_and_social.sql"
+  "$MIGRATIONS_DIR/0016_moderator_rls.sql"
   "$SQL_DIR/seed_authorities_dar_el_salam.sql"
   "$SQL_DIR/verify_deployment.sql"
 )
