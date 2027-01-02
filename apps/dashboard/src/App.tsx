@@ -58,6 +58,7 @@ type CrisisCard = {
 type CrisisState = 'live' | 'none' | 'unavailable' | 'demo-disabled';
 
 const SECTOR_IDS = new Set<string>(SECTORS.map((s) => s.id));
+const OUT_OF_SCOPE_SECTOR_ID = 'out_of_scope';
 
 function asNumber(v: unknown, fallback = 0): number {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
@@ -93,19 +94,21 @@ function normalizePriority(v: unknown, stress: number, safety: number): Priority
 
 function sectorFromId(id: string | null | undefined): string {
   const raw = String(id || '').trim();
+  if (!raw) return OUT_OF_SCOPE_SECTOR_ID;
   if (SECTOR_IDS.has(raw)) return raw;
-  // common fallbacks from aggregated ids
+  // common fallbacks from aggregated ids (only when a known sector keyword is present)
   const lower = raw.toLowerCase();
   if (lower.includes('north') || lower.includes('شمال')) return 'malaa_north';
   if (lower.includes('south') || lower.includes('جنوب')) return 'malaa_south';
   if (lower.includes('gez') || lower.includes('جزيرة')) return 'geziret_dar_el_salam';
   if (lower.includes('hadayek') || lower.includes('حدائق')) return 'hadayek_el_maadi_dar_el_salam';
-  // stable fallback: distribute unknown to a known sector bucket rather than dropping
-  return 'malaa_north';
+  // Unknown sector IDs must not be silently attributed to a canonical sector.
+  return OUT_OF_SCOPE_SECTOR_ID;
 }
 
 function sectorLabel(id: string): string {
-  return SECTORS.find((s) => s.id === id)?.name || id;
+  if (id === OUT_OF_SCOPE_SECTOR_ID) return 'غير محدد / خارج النطاق';
+  return SECTORS.find((s) => s.id === id)?.name || 'غير محدد / خارج النطاق';
 }
 
 function shortGroupLabel(streetId: string | null | undefined, h3: string | null | undefined, sectorId: string): string {
@@ -184,8 +187,10 @@ function buildRowsFromLive(summary: StreetSummaryRow[] | null, stress: StressRow
 
 function toMapPoints(rows: ReportRow[]): MapPoint[] {
   // One circle per sector+service+priority group to keep the map readable.
+  // Unknown/out-of-scope sector IDs are kept in table/KPIs but not plotted on the sector map.
   const grouped = new Map<string, ReportRow[]>();
   for (const r of rows) {
+    if (r.sector === OUT_OF_SCOPE_SECTOR_ID) continue;
     const key = `${r.sector}|${r.service}|${r.priority}`;
     const arr = grouped.get(key) || [];
     arr.push(r);
@@ -449,12 +454,12 @@ export default function App() {
         <section className="panel" aria-label="الفلاتر">
           <div className="section-title"><h2>تصفية فورية</h2></div>
           <div className="filters no-print">
-            <label>القطاع<select value={sector} onChange={e=>setSector(e.target.value)}><option value="all">كل القطاعات (دار السلام)</option>{SECTORS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+            <label>القطاع<select value={sector} onChange={e=>setSector(e.target.value)}><option value="all">كل القطاعات (دار السلام)</option>{SECTORS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}<option value={OUT_OF_SCOPE_SECTOR_ID}>غير محدد / خارج النطاق</option></select></label>
             <label>الخدمة<select value={service} onChange={e=>setService(e.target.value)}><option value="all">كل الخدمات</option>{Object.entries(SERVICE_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
             <label>الحالة<select value={status} onChange={e=>setStatus(e.target.value)}><option value="all">كل الحالات</option>{Object.entries(STATUS_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
             <label>الأولوية<select value={priority} onChange={e=>setPriority(e.target.value)}><option value="all">كل الأولويات</option>{Object.entries(PRIORITY_LABELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
           </div>
-          <div className="filter-summary print-only">القطاع: {sector==='all'?'الكل':SECTORS.find(s=>s.id===sector)?.name} | الخدمة: {service==='all'?'الكل':SERVICE_LABELS[service as Service]} | الحالة: {status==='all'?'الكل':STATUS_LABELS[status as Status]} | الأولوية: {priority==='all'?'الكل':PRIORITY_LABELS[priority as Priority]}</div>
+          <div className="filter-summary print-only">القطاع: {sector==='all'?'الكل':sectorLabel(sector)} | الخدمة: {service==='all'?'الكل':SERVICE_LABELS[service as Service]} | الحالة: {status==='all'?'الكل':STATUS_LABELS[status as Status]} | الأولوية: {priority==='all'?'الكل':PRIORITY_LABELS[priority as Priority]}</div>
         </section>
 
         <section className="panel" aria-label="ترتيب الشوارع">
@@ -466,7 +471,7 @@ export default function App() {
                 {streetRanking.map(r => (
                   <tr key={r.id}>
                     <td>{r.street}</td>
-                    <td>{SECTORS.find(s=>s.id===r.sector)?.name}</td>
+                    <td>{sectorLabel(r.sector)}</td>
                     <td>{SERVICE_LABELS[r.service]}</td>
                     <td><span className={`pill p-${r.priority}`}>{PRIORITY_LABELS[r.priority]}</span></td>
                     <td>{STATUS_LABELS[r.status]}</td>
