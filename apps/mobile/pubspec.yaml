@@ -22,7 +22,7 @@ dependencies:
   geolocator: ^13.0.2             # MIT
   image_picker: ^1.1.2            # Apache-2.0
   image: ^4.3.0                   # MIT (EXIF strip/resize offline)
-  flutter_map: ^7.0.2             # BSD-3-Clause
+  flutter_map: ^8.4.0             # BSD-3-Clause
   latlong2: ^0.9.1                # Apache-2.0
   url_launcher: ^6.3.1            # BSD-3-Clause
   http: ^1.2.2                    # BSD-3-Clause
