@@ -138,3 +138,4 @@ temp/
 .wrangler/
 supabase/.temp/
 pipelines/map_builder/out/
+backend/supabase/.temp/
