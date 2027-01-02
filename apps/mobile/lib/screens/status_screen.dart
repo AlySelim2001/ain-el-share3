@@ -30,6 +30,7 @@ class _StatusScreenState extends State<StatusScreen> {
     try {
       // Single query: fetch all reports and count pending in one DB round-trip
       final allReports = await _queue.all();
+      if (!mounted) return;
       setState(() {
         _reports = allReports;
         _pendingCount = allReports
