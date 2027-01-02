@@ -95,7 +95,7 @@ class SyncService {
     if (!isConfigured) {
       return 'offline_no_creds';
     }
-    final body = json.encode(report.toMap());
+    final body = json.encode(report.toSupabasePayload());
 
     try {
       final response = await http

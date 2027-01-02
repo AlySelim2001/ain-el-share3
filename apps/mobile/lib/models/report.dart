@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 
 enum ServiceCode {
@@ -106,6 +108,44 @@ class ReportDraft {
       createdAt: createdAt,
       status: status ?? this.status,
     );
+  }
+
+  /// Maps this draft to the exact public.reports Supabase schema (0001-0009).
+  /// Local-only fields (image path, EXIF flag, landmark) are intentionally omitted.
+  Map<String, Object?> toSupabasePayload() {
+    final String dbCategory;
+    switch (serviceCode) {
+      case ServiceCode.electricity:
+        dbCategory = 'electricity';
+        break;
+      case ServiceCode.water:
+        dbCategory = 'water';
+        break;
+      case ServiceCode.gas:
+        dbCategory = 'gas';
+        break;
+      case ServiceCode.sewage:
+        dbCategory = 'sewage';
+        break;
+      default:
+        dbCategory = 'infra';
+        break;
+    }
+    final cleaned = description.trim();
+    final desc = cleaned.length > 500 ? cleaned.substring(0, 500) : cleaned;
+    final lon = lng ?? 31.2420;
+    final la = lat ?? 29.9850;
+    final hash = sha256.convert(utf8.encode('ain_el_share3_v1:$id:$tenantId')).toString();
+    return {
+      'id': id,
+      'tenant_id': tenantId,
+      'reporter_hash': hash,
+      'category': dbCategory,
+      'description_clean': desc,
+      'status': 'submitted',
+      'geom': 'SRID=4326;POINT($lon $la)',
+      'created_at_device': createdAt.toUtc().toIso8601String(),
+    };
   }
 
   Map<String, Object?> toMap() => {

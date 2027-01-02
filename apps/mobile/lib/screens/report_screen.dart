@@ -407,7 +407,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed:
-                        _selectedService != null && _description.isNotEmpty
+                        _selectedService != null && _descriptionController.text.trim().isNotEmpty
                             ? () => _saveReport(context)
                             : null,
                     child: const Text('حفظ البلاغ في الطابور'),
