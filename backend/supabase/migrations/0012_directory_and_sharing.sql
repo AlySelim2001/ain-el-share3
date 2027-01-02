@@ -190,9 +190,9 @@ REVOKE ALL ON TABLE public.directory_entries FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON TABLE public.neighborhood_listings FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON TABLE public.community_vouches FROM PUBLIC, anon, authenticated;
 
-GRANT SELECT, INSERT ON TABLE public.directory_entries TO anon, authenticated;
-GRANT SELECT, INSERT ON TABLE public.neighborhood_listings TO anon, authenticated;
-GRANT SELECT, INSERT ON TABLE public.community_vouches TO anon, authenticated;
+GRANT INSERT ON TABLE public.directory_entries TO anon, authenticated;
+GRANT INSERT ON TABLE public.neighborhood_listings TO anon, authenticated;
+GRANT INSERT ON TABLE public.community_vouches TO anon, authenticated;
 
 -- No direct public SELECT on base tables (use views below). Inserts only.
 DROP POLICY IF EXISTS directory_entries_insert ON public.directory_entries;
