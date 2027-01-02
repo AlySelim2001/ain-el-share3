@@ -4,6 +4,10 @@ import '../config/dar_el_salam.dart';
 import '../models/report.dart';
 import '../services/offline_queue.dart';
 
+import 'local_directory_screen.dart';
+import 'green_campaigns_screen.dart';
+import 'neighborhood_notices_screen.dart';
+
 /// Screen: Community initiatives — residents, artisans, and volunteers can register
 /// local initiatives offline-first and view their saved contributions.
 /// No real names or national IDs are requested.
@@ -410,6 +414,49 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     ],
                   ),
                 ),
+              const SizedBox(height: 24),
+
+              // New community read/submit portals (Wave B)
+              const Text(
+                'خدمات المجتمع الجديدة',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const LocalDirectoryScreen(),
+                    ),
+                  ),
+                  child: const Text('الدليل المحلي'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const GreenCampaignsScreen(),
+                    ),
+                  ),
+                  child: const Text('الحملات الخضراء'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const NeighborhoodNoticesScreen(),
+                    ),
+                  ),
+                  child: const Text('إشعارات الحي'),
+                ),
+              ),
               const SizedBox(height: 24),
 
               // Quick ideas expansion
