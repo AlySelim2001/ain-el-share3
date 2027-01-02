@@ -38,6 +38,9 @@ FILES=(
   "$MIGRATIONS_DIR/0008_fix_pgcrypto_search_path.sql"
   "$MIGRATIONS_DIR/0009_tighten_tenant_policy.sql"
   "$MIGRATIONS_DIR/0010_seed_boundaries_and_indexes.sql"
+  "$MIGRATIONS_DIR/0011_lock_initial_report_status.sql"
+  "$MIGRATIONS_DIR/0012_directory_and_sharing.sql"
+  "$MIGRATIONS_DIR/0013_vouch_rate_limit.sql"
   "$SQL_DIR/seed_authorities_dar_el_salam.sql"
   "$SQL_DIR/verify_deployment.sql"
 )

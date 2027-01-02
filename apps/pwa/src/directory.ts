@@ -247,3 +247,50 @@ export async function submitNeighborhoodListing(input: NeighborhoodListingInput)
     throw new Error(detail || 'تعذر إرسال المشاركة للمراجعة.');
   }
 }
+
+export interface VouchResult {
+  ok: true;
+  duplicate: boolean;
+}
+
+export async function submitCommunityVouch(
+  entryId: string,
+  turnstileToken: string
+): Promise<VouchResult> {
+  if (!entryId.trim() || !turnstileToken.trim()) {
+    throw new Error('\u064a\u0631\u062c\u0649 \u0625\u0643\u0645\u0627\u0644 \u0627\u0644\u062a\u062d\u0642\u0642 \u0642\u0628\u0644 \u0627\u0644\u062a\u0648\u062b\u064a\u0642.');
+  }
+  ensureConfigured();
+
+  const res = await fetch(`${config.supabaseUrl}/functions/v1/submit-vouch`, {
+    method: 'POST',
+    headers: {
+      ...supabaseHeaders(),
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      entry_id: entryId.trim(),
+      voucher_hash: await reporterHash(),
+      turnstile_token: turnstileToken.trim()
+    })
+  });
+
+  if (res.status === 429) {
+    throw new Error('\u062a\u062c\u0627\u0648\u0632\u062a \u0627\u0644\u062d\u062f \u0627\u0644\u0645\u0633\u0645\u0648\u062d \u0645\u0646 \u0627\u0644\u062a\u0648\u062b\u064a\u0642\u0627\u062a \u0647\u0630\u0647 \u0627\u0644\u0633\u0627\u0639\u0629.');
+  }
+  if (res.status === 403) {
+    throw new Error('\u0641\u0634\u0644 \u0627\u0644\u062a\u062d\u0642\u0642 \u0627\u0644\u0628\u0634\u0631\u064a. \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.');
+  }
+  if (res.status === 503) {
+    throw new Error('\u062e\u062f\u0645\u0629 \u0627\u0644\u062a\u0648\u062b\u064a\u0642 \u063a\u064a\u0631 \u0645\u0641\u0639\u0651\u0644\u0629 \u0639\u0644\u0649 \u0627\u0644\u062e\u0627\u062f\u0645 \u0628\u0639\u062f.');
+  }
+  if (!res.ok) {
+    throw new Error('\u062a\u0639\u0630\u0631 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062a\u0648\u062b\u064a\u0642 \u062d\u0627\u0644\u064a\u064b\u0627.');
+  }
+
+  const data = (await res.json()) as { ok?: boolean; duplicate?: boolean };
+  if (!data.ok) {
+    throw new Error('\u062a\u0639\u0630\u0631 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0648\u062b\u064a\u0642.');
+  }
+  return { ok: true, duplicate: !!data.duplicate };
+}

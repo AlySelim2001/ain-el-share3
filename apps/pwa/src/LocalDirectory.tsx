@@ -8,7 +8,8 @@ import {
   type DirectoryEntryType,
   type PublicDirectoryEntry,
   type PublicNeighborhoodListing,
-  type SectorCode
+  type SectorCode,
+  submitCommunityVouch,
 } from './directory';
 
 type Props = {
@@ -245,6 +246,27 @@ export function LocalDirectory({ onSpeak, initialSector = '', initialType = 'all
                   <span className="muted">لا يوجد رقم عام.</span>
                 )}
                 <span className="muted small">توثيقات الجيران: {e.vouch_count}</span>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ minHeight: '56px' }}
+                  aria-label={'\u0648\u062b\u0651\u0642 \u0643\u062c\u0627\u0631: ' + e.display_name_ar}
+                  onClick={async () => {
+                    const token = (window as unknown as { __TURNSTILE_TOKEN__?: string }).__TURNSTILE_TOKEN__ ?? '';
+                    if (!token) {
+                      alert('\u0627\u0644\u062a\u0648\u062b\u064a\u0642 \u064a\u062d\u062a\u0627\u062c \u0627\u062a\u0635\u0627\u0644 \u0625\u0646\u062a\u0631\u0646\u062a \u0648\u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u062a\u062d\u0642\u0642 \u0627\u0644\u0628\u0634\u0631\u064a (Turnstile).');
+                      return;
+                    }
+                    try {
+                      const r = await submitCommunityVouch(e.entry_id, token);
+                      alert(r.duplicate ? '\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u062a\u0648\u062b\u064a\u0642\u0643 \u0645\u0646 \u0642\u0628\u0644.' : '\u0634\u0643\u0631\u064b\u0627\u060c \u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u062a\u0648\u062b\u064a\u0642\u0643 \u0628\u0646\u062c\u0627\u062d.');
+                    } catch (err) {
+                      alert(err instanceof Error ? err.message : '\u062a\u0639\u0630\u0631 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0648\u062b\u064a\u0642.');
+                    }
+                  }}
+                >
+                  {'\u0648\u062b\u0651\u0642 \u0643\u062c\u0627\u0631'}
+                </button>
               </div>
             </article>
           ))}
