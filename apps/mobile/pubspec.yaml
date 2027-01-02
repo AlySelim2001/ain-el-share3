@@ -19,7 +19,7 @@ dependencies:
   sqflite: ^2.3.0                # BSD-2-Clause
   flutter_secure_storage: ^9.2.2  # BSD-3-Clause
   connectivity_plus: ^6.1.0        # BSD-3-Clause
-  geolocator: ^13.0.2             # MIT
+  geolocator: ^14.0.2             # MIT
   image_picker: ^1.1.2            # Apache-2.0
   image: ^4.3.0                   # MIT (EXIF strip/resize offline)
   flutter_map: ^7.0.2             # BSD-3-Clause
