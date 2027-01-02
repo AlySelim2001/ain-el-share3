@@ -12,10 +12,19 @@ BEGIN;
 --    The outer boundary is the union of the 4 official sectors.
 -- ---------------------------------------------------------------------------
 UPDATE public.districts
-SET boundary_geom = ST_SetSRID(ST_MakePolygon(
-    ST_ExteriorRing(ST_GeomFromText(
-'POLYGON((31.2245 29.9760, 31.2555 29.9760, 31.2555 29.9690, 31.2742 29.9690, 31.2742 30.0085, 31.2245 30.0085, 31.2245 29.9760))', 4326)
-    ))), 4326)
+SET boundary_geom = ST_Multi(
+  ST_SetSRID(
+    ST_MakePolygon(
+      ST_ExteriorRing(
+        ST_GeomFromText(
+          'POLYGON((31.2245 29.9760, 31.2555 29.9760, 31.2555 29.9690, 31.2742 29.9690, 31.2742 30.0085, 31.2245 30.0085, 31.2245 29.9760))',
+          4326
+        )
+      )
+    ),
+    4326
+  )
+)
 WHERE slug = 'dar_el_salam'
   AND boundary_geom IS NULL;
 
