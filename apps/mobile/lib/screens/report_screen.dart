@@ -24,7 +24,7 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   late final OfflineQueueService _queue;
   ServiceCode? _selectedService;
-  String _description = '';
+  final TextEditingController _descriptionController = TextEditingController();
   // Currently selected sector (or null if "all" / not yet selected)
   String? _selectedSector;
   LatLng? _selectedLatLng;
@@ -123,6 +123,7 @@ class _ReportScreenState extends State<ReportScreen> {
     // Fire-and-forget cleanup of an un-enqueued temp file when leaving the form.
     // _clearStrippedImage skips _enqueuedImagePath, so submitted reports remain intact.
     _clearStrippedImage();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -134,7 +135,7 @@ class _ReportScreenState extends State<ReportScreen> {
       tenantId: DarElSalamConfig.tenantId,
       sectorId: _selectedSector,
       serviceCode: _selectedService,
-      description: _description,
+      description: _descriptionController.text.trim(),
       localImagePath: _localImagePath,
       exifStripped: _exifStripped,
       lat: _selectedLatLng?.latitude,
@@ -272,15 +273,16 @@ class _ReportScreenState extends State<ReportScreen> {
 
                 // Description
                 TextFormField(
+                  controller: _descriptionController,
                   decoration: const InputDecoration(
                     labelText: 'وصف المشكلة',
                     border: OutlineInputBorder(),
                   ),
                   maxLines: 3,
+                  textInputAction: TextInputAction.newline,
                   validator: (value) => value == null || value.trim().isEmpty
                       ? 'يجب إدخال وصف'
                       : null,
-                  onChanged: (value) => setState(() => _description = value),
                 ),
                 const SizedBox(height: 16),
 

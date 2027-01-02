@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="عين الشارع — منصة مدنية مجانية لخدمة أهالي حي دار السلام بالقاهرة. بلاغات، خريطة، مجتمع، وخصوصية.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#0f766e">
+  <title>عين الشارع — حي دار السلام</title>
+  <style>
+    :root{
+      --bg:#f7faf9; --card:#ffffff; --ink:#0f172a; --muted:#334155; --line:#d7e3df;
+      --brand:#0f766e; --brand2:#115e59; --accent:#1d4ed8; --warn:#92400e; --ok:#166534;
+      --radius:16px; --shadow:0 6px 18px rgba(15,23,42,.06);
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75}
+    a{color:var(--accent)}
+    a:hover{text-decoration-thickness:2px}
+    .wrap{max-width:1100px;margin:0 auto;padding:20px}
+    .skip{position:absolute;right:-999px;top:auto}
+    .skip:focus{right:12px;top:12px;background:#fff;padding:10px 14px;border-radius:10px;z-index:99;border:2px solid var(--accent)}
+    header.hero{background:linear-gradient(135deg,#ecfdf5 0%,#f8fafc 55%,#eff6ff 100%);border:1px solid var(--line);border-radius:24px;padding:28px;box-shadow:var(--shadow)}
+    .eyebrow{display:inline-block;background:#dcfce7;color:#14532d;padding:6px 12px;border-radius:999px;font-weight:700;font-size:.95rem}
+    h1{margin:14px 0 10px;font-size:clamp(1.8rem,4vw,3rem);line-height:1.3}
+    .lead{font-size:1.1rem;color:var(--muted);max-width:860px;margin:0 0 18px}
+    .actions{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 8px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;padding:12px 18px;border-radius:12px;border:2px solid transparent;font-weight:700;text-decoration:none;transition:transform .12s ease, box-shadow .12s ease}
+    .btn:hover{transform:translateY(-1px)}
+    .btn-primary{background:var(--brand);color:#fff}
+    .btn-primary:hover,.btn-primary:focus-visible{background:var(--brand2)}
+    .btn-secondary{background:#fff;color:var(--brand2);border-color:#99cfc8}
+    .btn-secondary:hover,.btn-secondary:focus-visible{background:#f0fdfa}
+    .meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .pill{background:#fff;border:1px solid var(--line);color:#1f2937;padding:6px 12px;border-radius:999px;font-size:.92rem}
+    main{margin-top:20px}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+    @media(min-width:860px){.half{grid-column:span 6}.third{grid-column:span 4}}
+    h2{margin:0 0 10px;font-size:1.35rem}
+    h3{margin:0 0 8px;font-size:1.1rem}
+    p{margin:0 0 10px}
+    ul{margin:0;padding:0 20px 0 0}
+    li{margin:6px 0}
+    .muted{color:var(--muted)}
+    .hotlines{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+    .hotline{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
+    .hotline .name{display:block;color:var(--muted);font-size:.95rem}
+    .hotline .num{display:inline-flex;align-items:center;min-height:48px;font-size:1.35rem;font-weight:800;color:#0f172a;text-decoration:none}
+    .hotline .num:focus-visible,.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}
+    .note{background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:12px;padding:12px}
+    .ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d;border-radius:12px;padding:12px}
+    details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#fff}
+    summary{cursor:pointer;font-weight:700;min-height:48px;display:flex;align-items:center}
+    footer{margin:24px 0 10px;color:var(--muted);font-size:.95rem}
+    .small{font-size:.95rem}
+    @media (prefers-reduced-motion: reduce){
+      html{scroll-behavior:auto}
+      *,.btn{transition:none !important;animation:none !important}
+      .btn:hover{transform:none}
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">تخطّي إلى المحتوى</a>
+  <div class="wrap">
+    <header class="hero" role="banner">
+      <span class="eyebrow">مجاني • مفتوح المصدر • Offline-first</span>
+      <h1>عين الشارع — حي دار السلام، القاهرة</h1>
+      <p class="lead">منصة مدنية لخدمة الأهالي: بلّغ عن مشكلة، تابع الحالة، واعرف خدمات حيّك. تعمل على أجهزة ضعيفة وشبكات 3G، وتحترم الخصوصية (بدون رقم قومي، وبدون أسرار داخل التطبيق).</p>
+      <div class="actions" aria-label="روابط أساسية">
+        <a class="btn btn-primary" href="https://github.com/AlySelim2001/ain-el-share3/releases/latest" rel="noopener">تحميل أحدث نسخة APK (arm64-v8a)</a>
+        <a class="btn btn-secondary" href="https://ain-el-share3-pwa.pages.dev" rel="noopener">فتح تطبيق الويب (PWA)</a>
+        <a class="btn btn-secondary" href="https://ain-el-share3-dashboard.pages.dev" rel="noopener">لوحة المتابعة</a>
+        <a class="btn btn-secondary" href="https://github.com/AlySelim2001/ain-el-share3/actions" rel="noopener">حالة البناء (Actions)</a>
+      </div>
+      <div class="meta" aria-label="حالة موثقة">
+        <span class="pill">WCAG 2.2 AA</span>
+        <span class="pill">RTL عربي</span>
+        <span class="pill">Supabase migrations 0001–0009 verified</span>
+        <span class="pill">k-anonymity &gt;= 3</span>
+        <span class="pill">$0/month stack</span>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <div class="grid">
+        <section class="card half" aria-labelledby="scope-title">
+          <h2 id="scope-title">نطاق دار السلام (4 قطاعات)</h2>
+          <ul>
+            <li>الملاحة شمال</li>
+            <li>الملاحة جنوب</li>
+            <li>جزيرة دار السلام (شعبية السوايسة)</li>
+            <li>حدائق المعادي (الجزء التابع لدار السلام فقط)</li>
+          </ul>
+          <p class="muted" style="margin-top:10px"><strong>محاور حظر التوك توك (5):</strong> كورنيش النيل، طريق الأوتوستراد، شارع الفيوم، شارع الملك الصالح، شارع محمد أنور السادات.</p>
+          <p class="note small"><strong>تنبيه حدودي:</strong> يتم فصل نطاق دار السلام عن المعادي والبساتين. أي تقدير حدودي غير موثق يُعرض كـ <span dir="ltr">INTERIM_PUBLIC_ESTIMATE</span> حتى اعتماد GeoJSON رسمي موقع.</p>
+        </section>
+
+        <section class="card half" aria-labelledby="quick-title">
+          <h2 id="quick-title">ابدأ في دقيقة</h2>
+          <ol style="margin:0;padding:0 20px 0 0">
+            <li>حمّل APK للأندرويد (arm64) أو افتح الـ PWA.</li>
+            <li>اختر نوع المشكلة والقطاع، وأضف وصفًا وصورة (اختياري).</li>
+            <li>احفظ البلاغ — سيُخزَّن محليًا ويُرسل تلقائيًا عند عودة الاتصال.</li>
+            <li>تابع الحالة من شاشة "بلاغاتي" أو لوحة المتابعة.</li>
+          </ol>
+          <p class="ok small" style="margin-top:12px">يعمل بدون إنترنت: الطابور المحلي يحفظ البلاغات على جهازك حتى تتوفر شبكة.</p>
+        </section>
+
+        <section class="card" aria-labelledby="hotlines-title">
+          <h2 id="hotlines-title">الخطوط الساخنة المهمة</h2>
+          <p class="muted">للطوارئ العاجلة اتصل بالرقم المناسب مباشرة. الأرقام الرسمية قابلة للتحديث.</p>
+          <div class="hotlines">
+            <div class="hotline"><span class="name">الإسعاف</span><a class="num" href="tel:123">123</a></div>
+            <div class="hotline"><span class="name">الشرطة / النجدة</span><a class="num" href="tel:122">122</a></div>
+            <div class="hotline"><span class="name">الدفاع المدني / المطافي</span><a class="num" href="tel:180">180</a></div>
+            <div class="hotline"><span class="name">الكهرباء (طوارئ)</span><a class="num" href="tel:121">121</a></div>
+            <div class="hotline"><span class="name">الغاز الطبيعي (طوارئ)</span><a class="num" href="tel:129">129</a></div>
+            <div class="hotline"><span class="name">مياه الشرب (طوارئ)</span><a class="num" href="tel:125">125</a></div>
+            <div class="hotline"><span class="name">الصرف الصحي (القاهرة)</span><a class="num" href="tel:175">175</a></div>
+            <div class="hotline"><span class="name">الخط الساخن للمرافق (محافظة القاهرة)</span><a class="num" href="tel:16528">16528</a></div>
+            <div class="hotline"><span class="name">طوارئ حي دار السلام</span><a class="num" href="tel:0225272350">0225272350</a></div>
+          </div>
+        </section>
+
+        <section class="card third" aria-labelledby="community-title">
+          <h2 id="community-title">المجتمع</h2>
+          <ul>
+            <li>مبادرات التشجير ورعاية الشوارع.</li>
+            <li>دليل المواهب والحرفيين المحليين.</li>
+            <li>حملات توعية قابلة للتهيئة (مرور، نظافة، مياه، كهرباء...).</li>
+            <li>بنك أفكار وتصويت محلي داخل الحي.</li>
+          </ul>
+        </section>
+
+        <section class="card third" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">الخصوصية والأمان</h2>
+          <ul>
+            <li>بدون رقم قومي وبدون تتبع إعلاني.</li>
+            <li>الصور تُعالج محليًا لتقليل بيانات EXIF.</li>
+            <li>Supabase مع RLS مفعّل (migrations 0001–0009 مُتحقق منها).</li>
+            <li>تجميع الخرائط العامة يحترم <span dir="ltr">k-anonymity &gt;= 3</span>.</li>
+            <li>لا أسرار ولا ملفات .env داخل المستودع.</li>
+          </ul>
+        </section>
+
+        <section class="card third" aria-labelledby="roadmap-title">
+          <h2 id="roadmap-title">خريطة الطريق 2027</h2>
+          <p class="muted">نخطط على مراحل صغيرة قابلة للاختبار: أداء للأجهزة الضعيفة، إتاحة وصول أعمق، حدود رسمية موثقة، وتحسينات أمان/تشغيل.</p>
+          <p><a class="btn btn-secondary" href="https://github.com/AlySelim2001/ain-el-share3/blob/main/docs/ROADMAP_2027.md" rel="noopener">عرض ROADMAP_2027.md</a></p>
+        </section>
+
+        <section class="card" aria-labelledby="trust-title">
+          <h2 id="trust-title">شفافية الحالة</h2>
+          <details>
+            <summary>ما الذي تم التحقق منه فعليًا؟</summary>
+            <ul style="margin-top:10px">
+              <li>موقع PWA: <a href="https://ain-el-share3-pwa.pages.dev" rel="noopener">ain-el-share3-pwa.pages.dev</a></li>
+              <li>لوحة المتابعة: <a href="https://ain-el-share3-dashboard.pages.dev" rel="noopener">ain-el-share3-dashboard.pages.dev</a></li>
+              <li>Supabase: migrations 0001–0009 مطبقة ومتحقق منها (حسب تقارير المستودع).</li>
+              <li>CI: Workflows للبناء/الأمان/E2E موجودة على GitHub Actions (نتائج التشغيل تُعرض في Actions).</li>
+            </ul>
+          </details>
+          <details style="margin-top:10px">
+            <summary>ما الذي ما زال خارجيًا/معلّقًا (PENDING_EXTERNAL)؟</summary>
+            <ul style="margin-top:10px">
+              <li>اعتماد GeoJSON رسمي موقع لحدود دار السلام.</li>
+              <li>اختبار TalkBack/VoiceOver ميداني على أجهزة حقيقية.</li>
+              <li>تفعيل WebAuthn/Passkeys للمشغلين (بعد جاهزية تشغيلية).</li>
+              <li>تشغيل E2E سحابي فعلي وإرفاق أدلة CI (حتى يتم التشغيل يظهر كـ PENDING_EXTERNAL).</li>
+            </ul>
+          </details>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <p><strong>عين الشارع</strong> — مشروع مدني مفتوح المصدر لحي دار السلام. لا نجمع رقم قومي ولا نطلب بيانات شخصية حساسة.</p>
+      <p class="small">© 2026-2027 Ain El-Share3 contributors. License: Apache-2.0. <a href="https://github.com/AlySelim2001/ain-el-share3" rel="noopener">المستودع على GitHub</a></p>
+    </footer>
+  </div>
+</body>
+</html>

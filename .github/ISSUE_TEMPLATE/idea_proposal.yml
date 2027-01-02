@@ -1,0 +1,51 @@
+name: Idea proposal / اقتراح فكرة
+description: Propose a community or product improvement for Dar El-Salam.
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        اقترح فكرة تخدم حي دار السلام. لا تضمن بيانات شخصية أو أسرار.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / المشكلة أو الفرصة
+      description: What problem does this solve for residents?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal / الاقتراح
+      description: What should change? Keep it small and testable.
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Track
+      options:
+        - Community (greening/talents/campaigns/ideas)
+        - Accessibility / RTL / WCAG
+        - Offline-first / Mobile performance
+        - Maps / GIS / Boundaries
+        - Security / Privacy / RLS
+        - CI / Release
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria / معيار القبول
+      description: How do we know it is done?
+    validations:
+      required: false
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: This idea respects privacy (no National ID, no secrets) and free/open-source constraints.
+          required: true

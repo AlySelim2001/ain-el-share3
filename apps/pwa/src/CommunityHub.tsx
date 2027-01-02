@@ -189,7 +189,7 @@ export function CommunityHub() {
           </div>
           {filteredTalents.map((t) => (
             <div key={t.id} style={{ padding: 12, marginBottom: 8, borderRadius: 12, border: '1px solid #e2e8f0' }}>
-              <strong>{t.name}</strong> ??? {t.skill} ({t.sector})
+              <strong>{t.name}</strong> — {t.skill} ({t.sector})
             </div>
           ))}
         </div>
@@ -232,7 +232,7 @@ export function CommunityHub() {
           </div>
           {filteredIdeas.map((i) => (
             <div key={i.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: 12, marginBottom: 8, borderRadius: 12, border: '1px solid #e2e8f0' }}>
-              <span><strong>{i.title}</strong> ??? {i.category} ({i.sector})</span>
+              <span><strong>{i.title}</strong> — {i.category} ({i.sector})</span>
               <button type="button" style={btnStyle} onClick={() => voteIdea(i.id)}>
                 {'\u062a\u0623\u064a\u064a\u062f'} ({i.votes})
               </button>

@@ -1,26 +1,125 @@
-# حزمة مهام Antigravity — تطبيق «عين الشارع» (حي دار السلام، القاهرة) — الإصدار 2027.2
+<div dir="rtl" lang="ar">
 
-تضم هذه الحزمة **25 مهمة مستقلّة متكاملة** (جميع الـ **21 مهمة الأصلية محفوظة حرفيًا بدون أي حذف أو فقدان** + **4 مهام ترقية احترافية لمعايير كبرى المناطق السكنية لعام 2027**)، مرتبة في **5 مسارات تشغيلية**.
+# عين الشارع — حي دار السلام، القاهرة
 
-## محتويات الحزمة
-- `00_context/master_rules.md`: السياق المرجعي المشترك لكل الوكلاء (الحدود الصارمة لدار السلام، أرقام الطوارئ الرسمية، الحزمة التقنية المجانية 2027، وضوابط الخصوصية والوصول الشامل).
-- `pipeline.json`: خريطة اعتمادية آلية (`DAG`) لـ 25 مهمة جاهزة للتشغيل المتتابع والمتوازي داخل Antigravity.
-- `01_core_architecture_and_data/` (`task_01` إلى `task_06`): مواصفات التطبيق، التحفيز، قاعدة البيانات، مراجعة SQL، ولوحات المتابعة.
-- `02_ui_maps_and_visual_assets/` (`task_07` إلى `task_11`): أوامر تصميم الواجهات والخريطة التفاعلية والأصول البصرية.
-- `03_outreach_and_artisan_content/` (`task_12` إلى `task_16`): حملة التوعية (متضمنة النسخة المكررة حرفيًا في `task_13` بدون حذف)، دليل الحرفيين، والنصوص المصرية القصيرة.
-- `04_participatory_and_creative_track/` (`task_17` إلى `task_21`): المبادرة التشاركية، المسار الإبداعي، الإطار التحليلي، الملخص السردي، والنشرة المبسطة.
-- `05_2027_enterprise_upgrades/` (`task_22` إلى `task_25`):
-  - `task_22`: معمارية خلايا `Uber H3` وتعدد الأحياء (`Multi-Tenant`) وخط إنتاج `DuckDB + Tippecanoe + PMTiles`.
-  - `task_23`: خط الذكاء الاصطناعي المحلي والخصوصية على الجهاز (`pHash` + `MediaPipe` + `TFLite` + `whisper.cpp`).
-  - `task_24`: وضع إدارة الأزمات الكبرى، محرك `SLA` الزمني، مؤشر العبء المركب للشارع، وجسر الشريحة غير الذكية.
-  - `task_25`: حوكمة الجودة، اختبارات `WCAG 2.2` الآلية، `Passkeys/WebAuthn`، `GlitchTip`، وسجل التدقيق المتسلسل بالتجزئة وتصدير `Parquet`.
+**منصة مدنية مجانية ومفتوحة المصدر (Offline-first, $0/month)** لخدمة أهالي حي دار السلام: إبلاغ عن المشكلات، متابعة الحالة، خريطة مجتمعية، وخدمات محلية — بخصوصية صارمة وبدون رقم قومي.
 
-## ترتيب التنفيذ الموصى به
-1. **الموجة 1 (توازي):** `task_01` · `task_03` · `task_10` · `task_17`
-2. **الموجة 2:** `task_02` · `task_04` · `task_07` · `task_11` · `task_18`
-3. **الموجة 3:** `task_05` · `task_12` · `task_19`
-4. **الموجة 4:** `task_06` · `task_08` · `task_20`
-5. **الموجة 5:** `task_14` · `task_21` · `task_22` · `task_23`
-6. **الموجة 6:** `task_15` ← `task_16` · `task_09` · `task_24` · `task_25`
+[![Build Mobile APK](https://github.com/AlySelim2001/ain-el-share3/actions/workflows/build-mobile-apk.yml/badge.svg)](https://github.com/AlySelim2001/ain-el-share3/actions/workflows/build-mobile-apk.yml)
+[![Android E2E](https://github.com/AlySelim2001/ain-el-share3/actions/workflows/android-e2e.yml/badge.svg)](https://github.com/AlySelim2001/ain-el-share3/actions/workflows/android-e2e.yml)
+[![Security Audit](https://github.com/AlySelim2001/ain-el-share3/actions/workflows/oes-security-audit.yml/badge.svg)](https://github.com/AlySelim2001/ain-el-share3/actions/workflows/oes-security-audit.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+![Offline-first](https://img.shields.io/badge/Offline--first-yes-0f766e)
+![WCAG 2.2](https://img.shields.io/badge/WCAG-2.2_AA-1d4ed8)
+![Supabase](https://img.shields.io/badge/Supabase-verified_0001--0009-16a34a)
 
-> ملاحظة: `task_13_awareness_campaign_dup.md` مطابقة حرفيًا لـ `task_12_awareness_campaign.md` وأُبقيت عمدًا لضمان **Zero-Loss preservation** دون حذف أي نص من المدخل الأصلي.
+## روابط سريعة (Action Links)
+
+| الإجراء | الرابط |
+|---|---|
+| **تحميل أحدث APK (Android arm64-v8a)** | https://github.com/AlySelim2001/ain-el-share3/releases/latest |
+| **فتح تطبيق الويب (PWA)** | https://ain-el-share3-pwa.pages.dev |
+| **لوحة المتابعة (Dashboard)** | https://ain-el-share3-dashboard.pages.dev |
+| **صفحة الهبوط (GitHub Pages)** | https://alyselim2001.github.io/ain-el-share3/ |
+| **حالة البناء والاختبارات (Actions)** | https://github.com/AlySelim2001/ain-el-share3/actions |
+
+> رابط الـ APK أعلاه يشير دائمًا إلى أحدث إصدار منشور عبر GitHub Releases (`releases/latest`). ملف `SHA256SUMS.txt` مرفق مع كل إصدار للتحقق من سلامة الملف.
+
+## نطاق الخدمة (دار السلام فقط)
+
+**٤ قطاعات رسمية (حي دار السلام):**
+1. الملاحة شمال
+2. الملاحة جنوب
+3. جزيرة دار السلام (شعبية السوايسة)
+4. حدائق المعادي (الجزء التابع لدار السلام فقط)
+
+**٥ محاور حظر التوك توك (مرجعية تشغيلية):** كورنيش النيل، طريق الأوتوستراد، شارع الفيوم، شارع الملك الصالح، شارع محمد أنور السادات.  
+**تنبيه حدودي:** يتم فصل نطاق دار السلام بدقة عن المعادي والبساتين. أي تقدير حدودي غير موثق يُعامل كـ `INTERIM_PUBLIC_ESTIMATE` حتى اعتماد GeoJSON رسمي موقع (انظر `docs/OFFICIAL_BOUNDARY_HANDOFF.md`).
+
+## الخطوط الساخنة الموثّقة (مصر)
+
+| الجهة | الرقم |
+|---|---:|
+| الإسعاف | 123 |
+| الشرطة / النجدة | 122 |
+| الدفاع المدني / المطافي | 180 |
+| الكهرباء (طوارئ) | 121 |
+| الغاز الطبيعي (طوارئ) | 129 |
+| مياه الشرب (طوارئ) | 125 |
+| شركة الصرف الصحي بالقاهرة | 175 |
+| الخط الساخن للمرافق (محافظة القاهرة) | 16528 |
+| رقم طوارئ حي دار السلام | 0225272350 |
+
+*الأرقام الرسمية قابلة للتحديث بالمراجع الحكومية؛ التطبيق يعرضها للمساعدة السريعة ولا يستبدل الاتصال المباشر بجهات الطوارئ.*
+
+## ماذا يقدم التطبيق؟
+
+- **إبلاغ مدني Offline-first:** تسجيل بلاغ مع صورة (اختياري) وحفظه محليًا ثم مزامنته عند توفر الاتصال.
+- **خصوصية الصور:** معالجة محلية لتقليل بيانات EXIF قبل الإرسال/الحفظ المحلي (على الجهاز).
+- **خريطة مجتمعية (MapLibre):** تحميل كسول، كاش Tiles لـ OSM (CacheFirst)، تبديل منظور 3D تدريجي اختياري.
+- **مركز المجتمع (PWA):** مبادرات التشجير، دليل المواهب، حملات توعية قابلة للتهيئة، وبنك أفكار محلي (تخزين محلي على الجهاز).
+- **لوحة متابعة (Dashboard):** عرض مؤشرات مجمّعة/تشغيلية مع حراسة أمان وواجهات RTL.
+- **إتاحة وصول (A11Y):** أهداف لمس كبيرة، دعم RTL، تباين AA، وتقليل الحركة `prefers-reduced-motion`.
+
+## المعمارية (ملخص)
+
+```mermaid
+flowchart LR
+  A["Resident Mobile/PWA"] -->|"Offline outbox"| B["Local Queue (SQLite/IndexedDB)"]
+  B -->|"Sync when online (anon + RLS)"| C["Supabase Postgres/PostGIS"]
+  C --> D["Dashboard (React)"]
+  C --> E["RLS + Audit + k-anonymity >= 3"]
+  A --> F["OSM Tiles / MapLibre (lazy)"]
+  G["GitHub Actions"] -->|"Build arm64 APK"| H["GitHub Releases (latest APK + SHA256)"]
+```
+
+## الخصوصية والأمان (ملخص تنفيذي)
+
+- لا رقم قومي، لا تتبع إعلاني، ولا أسرار داخل المستودع.
+- Supabase migrations `0001`–`0009` مطبّقة ومُتحقق منها (RLS مفعّل، سياسات افتراضية مانعة).
+- مفتاح `anon` عام بطبيعته؛ الأمان الحقيقي عبر RLS/سياسات الخادم وليس بإخفاء المفتاح.
+- `k-anonymity >= 3` لمخرجات التجميع المكاني/الخرائط العامة.
+- الصور تُعالج محليًا (تقليل EXIF)؛ لا يتم رفع ملفات APK/خرائط ثقيلة إلى Git.
+
+## الأداء والأجهزة منخفضة الموارد
+
+- هدف: العمل على أجهزة Android 2–3GB RAM وشبكات 3G.
+- PWA: تحميل كسول للخريطة/المكونات الثقيلة، وCaching للأصول والخرائط.
+- Mobile: ضغط/تحجيم الصور قبل الحفظ (`cacheWidth` للعرض)، طابور محلي singleton، وواجهة بسيطة قليلة إعادة البناء.
+
+## التشغيل المحلي (مختصر)
+
+```bash
+# PWA
+NODE_OPTIONS="--max-old-space-size=1024" npm --prefix apps/pwa ci
+NODE_OPTIONS="--max-old-space-size=1024" npm --prefix apps/pwa test
+NODE_OPTIONS="--max-old-space-size=1024" npx --prefix apps/pwa tsc --noEmit -p apps/pwa/tsconfig.json
+
+# Dashboard
+NODE_OPTIONS="--max-old-space-size=1024" npm --prefix apps/dashboard ci
+NODE_OPTIONS="--max-old-space-size=1024" npm --prefix apps/dashboard test
+NODE_OPTIONS="--max-old-space-size=1024" npx --prefix apps/dashboard tsc --noEmit -p apps/dashboard/tsconfig.json
+```
+
+## نشر APK (GitHub Releases)
+
+- يتم بناء ونشر `app-arm64-v8a-release.apk` + `SHA256SUMS.txt` تلقائيًا عبر workflow: `.github/workflows/release-mobile-apk.yml`.
+- المشغلات: `push` على tag يبدأ بـ `v*` أو تشغيل يدوي `workflow_dispatch` مع `tag_name`.
+- أسرار CI المطلوبة للبناء (Secrets في GitHub فقط): `SUPABASE_URL`, `SUPABASE_ANON_KEY` (مفتاح anon عام).
+
+## التوثيق
+
+- خارطة الطريق: [`docs/ROADMAP_2027.md`](docs/ROADMAP_2027.md)
+- دليل النشر: [`docs/DEPLOYMENT_RUNBOOK_2027.md`](docs/DEPLOYMENT_RUNBOOK_2027.md)
+- الخصوصية والأمان: [`docs/PRIVACY_AND_SECURITY_AR.md`](docs/PRIVACY_AND_SECURITY_AR.md)
+- تدقيق الثغرات/الصحة: [`docs/REPO_HEALTH_REPORT_2027.md`](docs/REPO_HEALTH_REPORT_2027.md)
+- تسليم حدود رسمية: [`docs/OFFICIAL_BOUNDARY_HANDOFF.md`](docs/OFFICIAL_BOUNDARY_HANDOFF.md)
+
+## المساهمة
+
+راجع [`CONTRIBUTING.md`](CONTRIBUTING.md). المساهمات مرحب بها ضمن ضوابط الخصوصية، الأمان، وإتاحة الوصول.
+
+## الترخيص
+
+Apache-2.0. راجع [`LICENSE`](LICENSE) و[`NOTICE`](NOTICE).
+
+</div>

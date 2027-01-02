@@ -1,0 +1,144 @@
+name: Release Mobile APK (GitHub Releases)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Tag name for the release (e.g. v3.1.0). Required for manual runs.'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-mobile-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build arm64 APK and publish Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        working-directory: .
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag_name }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if [ -z "$TAG" ]; then
+            echo "Missing tag name" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $TAG"
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Flutter (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Generate Android platform scaffolding if missing
+        run: |
+          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
+            echo "No android/ project found; generating Flutter Android scaffolding..."
+            flutter create --platforms=android --project-name ain_el_share3_mobile .
+            python3 -c "from pathlib import Path; p=Path('android/app/src/main/AndroidManifest.xml'); t=p.read_text(); a='<uses-permission android:name=\"android.permission.INTERNET\"/><uses-permission android:name=\"android.permission.CAMERA\"/><queries><intent><action android:name=\"android.intent.action.DIAL\"/><data android:scheme=\"tel\"/></intent></queries>'; p.write_text(t.replace('<application', a+'<application', 1) if 'android.permission.INTERNET' not in t else t); print('MANIFEST OK')"
+          fi
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK (arm64-v8a, split-per-abi)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          flutter build apk --release --split-per-abi \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+
+      - name: Verify arm64 APK, print size, generate SHA256SUMS
+        id: artifact
+        shell: bash
+        working-directory: .
+        run: |
+          APK="apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk"
+          if [ ! -f "$APK" ]; then
+            echo "Expected APK not found: $APK" >&2
+            ls -la apps/mobile/build/app/outputs/flutter-apk/ || true
+            exit 1
+          fi
+          SIZE_BYTES=$(stat -c%s "$APK")
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", ${SIZE_BYTES}/1024/1024}")
+          echo "APK size: ${SIZE_MB} MB (${SIZE_BYTES} bytes)"
+          echo "size_mb=${SIZE_MB}" >> "$GITHUB_OUTPUT"
+          echo "apk_path=${APK}" >> "$GITHUB_OUTPUT"
+          if [ "$SIZE_BYTES" -gt $((25 * 1024 * 1024)) ]; then
+            echo "::warning::arm64-v8a APK is larger than 25MB budget (${SIZE_MB} MB). Review dependencies/assets."
+          fi
+          (cd "$(dirname "$APK")" && sha256sum "$(basename "$APK")" > SHA256SUMS.txt)
+          echo "sha256sums_path=$(dirname "$APK")/SHA256SUMS.txt" >> "$GITHUB_OUTPUT"
+          echo "SHA256SUMS:"
+          cat "$(dirname "$APK")/SHA256SUMS.txt"
+
+      - name: Upload build artifacts (workflow evidence)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ain-el-share3-arm64-release-${{ steps.meta.outputs.tag }}
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            apps/mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release (APK + SHA256SUMS)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Ain El-Share3 ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            apps/mobile/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            apps/mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+          body: |
+            ## عين الشارع — إصدار Android (arm64-v8a)
+
+            - APK: `app-arm64-v8a-release.apk` (arm64-v8a)
+            - Size: ${{ steps.artifact.outputs.size_mb }} MB
+            - Integrity: see `SHA256SUMS.txt`
+            - Supabase: build-time `--dart-define` uses public anon key only (RLS enforced server-side).
+            - Privacy: no National ID, no secrets committed, offline-first outbox.
+
+            ### روابط سريعة
+            - PWA: https://ain-el-share3-pwa.pages.dev
+            - Dashboard: https://ain-el-share3-dashboard.pages.dev
+            - Landing: https://alyselim2001.github.io/ain-el-share3/

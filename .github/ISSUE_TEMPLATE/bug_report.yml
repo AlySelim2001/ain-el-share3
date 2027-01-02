@@ -1,0 +1,54 @@
+name: Bug report / بلاغ خلل
+description: Report a reproducible bug in Ain El-Share3.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكراً على البلاغ. لا تضمن أي أسرار أو بيانات شخصية أو رقم قومي.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened? / ماذا حدث؟
+      description: What you saw vs what you expected.
+      placeholder: Describe the bug clearly.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / خطوات إعادة المشكلة
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / الجزء المتأثر
+      options:
+        - PWA (apps/pwa)
+        - Dashboard (apps/dashboard)
+        - Mobile Flutter (apps/mobile)
+        - Supabase/SQL
+        - CI/GitHub Actions
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence / دليل
+      description: Logs, screenshots, or command output. Redact secrets.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety checks
+      options:
+        - label: I did not include secrets, .env values, tokens, or personal IDs.
+          required: true
