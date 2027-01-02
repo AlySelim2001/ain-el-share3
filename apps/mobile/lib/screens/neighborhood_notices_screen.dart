@@ -60,7 +60,7 @@ class _NeighborhoodNoticesScreenState extends State<NeighborhoodNoticesScreen>
     }
   }
 
-  String? _noticeTypeFilter;
+  String? _noticeTypeFilter = 'obituary';
 
   @override
   void dispose() {

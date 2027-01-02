@@ -563,6 +563,9 @@ class _EntryTile extends StatelessWidget {
             width: 72,
             child: ElevatedButton(
               onPressed: () => onVouch(entry.entryId),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(72, 48),
+              ),
               child: const Text(
                 'توثيق',
                 style: TextStyle(fontSize: 12),

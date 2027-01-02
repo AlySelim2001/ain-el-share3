@@ -482,6 +482,9 @@ class _CampaignTile extends StatelessWidget {
         width: 72,
         child: ElevatedButton(
           onPressed: () => onPledge(campaign.campaignId),
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(72, 48),
+          ),
           child: const Text(
             'تعهد',
             style: TextStyle(fontSize: 12),

@@ -100,7 +100,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
   // --- Egyptian Arabic encouragement messages ----
   String _encouragement() {
     if (_hasContributingCitizen) {
-      return 'استمري يا سالمة، كل Blogs تحسب provenance إنماء الحي';
+      return 'استمري يا سالمة، كل بلاغ تسجلينه يُحسب تنميةً للحي';
     }
     if (_hasSentinelEye) {
       return 'عينك حارسة للحي، واصل البلاغات ودللي على الأمان';
@@ -177,7 +177,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
               // Badges grid
               const SizedBox(height: 16),
               const Text(
-                'الشارات التي obt',
+                'الشارات التي حصلت عليها',
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),

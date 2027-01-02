@@ -33,6 +33,9 @@ class _ReportScreenState extends State<ReportScreen> {
   String? _localImagePath;
   // Path of a stripped image already persisted in the offline outbox — never delete it locally.
   String? _enqueuedImagePath;
+
+  /// Guard against rapid double-taps enqueueing duplicate reports.
+  bool _isSaving = false;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
   @override
@@ -128,50 +131,56 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Future<void> _saveReport(BuildContext context) async {
+    if (_isSaving) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (!mounted) return;
-    final report = ReportDraft.newLocal(
-      tenantId: DarElSalamConfig.tenantId,
-      sectorId: _selectedSector,
-      serviceCode: _selectedService,
-      description: _descriptionController.text.trim(),
-      localImagePath: _localImagePath,
-      exifStripped: _exifStripped,
-      lat: _selectedLatLng?.latitude,
-      lng: _selectedLatLng?.longitude,
-      locationSource: 'manual',
-    );
-
-    // Protect the image path BEFORE the async SQLite insert starts so dispose/replace
-    // during that await can never delete the file being enqueued.
-    final pendingImagePath = _localImagePath;
-    _enqueuedImagePath = pendingImagePath;
+    setState(() => _isSaving = true);
     try {
-      await _queue.enqueue(report);
-    } catch (e) {
-      // Roll back protection only if this submission is still the owner of it.
-      if (_enqueuedImagePath == pendingImagePath) _enqueuedImagePath = null;
+      final report = ReportDraft.newLocal(
+        tenantId: DarElSalamConfig.tenantId,
+        sectorId: _selectedSector,
+        serviceCode: _selectedService,
+        description: _descriptionController.text.trim(),
+        localImagePath: _localImagePath,
+        exifStripped: _exifStripped,
+        lat: _selectedLatLng?.latitude,
+        lng: _selectedLatLng?.longitude,
+        locationSource: 'manual',
+      );
+
+      // Protect the image path BEFORE the async SQLite insert starts so dispose/replace
+      // during that await can never delete the file being enqueued.
+      final pendingImagePath = _localImagePath;
+      _enqueuedImagePath = pendingImagePath;
+      try {
+        await _queue.enqueue(report);
+      } catch (e) {
+        // Roll back protection only if this submission is still the owner of it.
+        if (_enqueuedImagePath == pendingImagePath) _enqueuedImagePath = null;
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('تعذّر الحفظ: تعذرت الكتابة المحلية'),
+            backgroundColor: const Color(0xFFB91C1C),
+          ),
+        );
+        return; // <-- do NOT show the fake "saved locally" message below
+      }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('تعذّر الحفظ: تعذرت الكتابة المحلية'),
-          backgroundColor: const Color(0xFFB91C1C),
-        ),
-      );
-      return; // <-- do NOT show the fake "saved locally" message below
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تم وضع البلاغ في طابور الإرسال تمهيداً للمزامنة'),
+          ),
+        );
+      }
+      // Return to home
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-    if (!mounted) return;
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم وضع البلاغ في طابور الإرسال تمهيداً للمزامنة'),
-        ),
-      );
-    }
-    // Return to home
-    if (!mounted) return;
-    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   String _serviceLabel(ServiceCode code) {
@@ -406,8 +415,10 @@ class _ReportScreenState extends State<ReportScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed:
-                        _selectedService != null && _descriptionController.text.trim().isNotEmpty
+                    onPressed: _isSaving
+                        ? null
+                        : _selectedService != null &&
+                                _descriptionController.text.trim().isNotEmpty
                             ? () => _saveReport(context)
                             : null,
                     child: const Text('حفظ البلاغ في الطابور'),

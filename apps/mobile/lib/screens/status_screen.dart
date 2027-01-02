@@ -18,6 +18,7 @@ class _StatusScreenState extends State<StatusScreen> {
   List<ReportDraft> _reports = [];
   int _pendingCount = 0;
   bool _isLoading = true;
+  String? _errorMessage;
 
   @override
   void initState() {
@@ -41,8 +42,7 @@ class _StatusScreenState extends State<StatusScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _reports = [];
-        _pendingCount = 0;
+        _errorMessage = 'تعذّر تحميل البلاغات. يرجى المحاولة مرة أخرى.';
         _isLoading = false;
       });
     }
@@ -162,6 +162,35 @@ class _StatusScreenState extends State<StatusScreen> {
                     ),
                   ),
                 ),
+                // Error banner + retry button (offline / DB read failure)
+                if (_errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _errorMessage!,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFFB91C1C),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _isLoading ? null : _loadReports,
+                            child: const Text('إعادة المحاولة'),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const Divider(height: 1),
 
                 // Reports list
