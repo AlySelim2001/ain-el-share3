@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { TurnstileWidget } from './TurnstileWidget';
 import { SECTORS } from './data';
 import {
   DIRECTORY_CATEGORIES,
@@ -222,6 +223,7 @@ export function LocalDirectory({ onSpeak, initialSector = '', initialType = 'all
         {(!loading && filteredEntries.length === 0) && (
           <div className="panel" role="status">لا توجد إدخالات معتمدة مطابقة الآن. يمكنك إضافة إدخال للمراجعة أو تغيير التصفية.</div>
         )}
+        <TurnstileWidget />
         <div className="queue-list" aria-live="polite">
           {filteredEntries.map((e) => (
             <article key={e.entry_id} className="queue-item">
