@@ -2,12 +2,13 @@
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
     "ignoreUnknown": true,
-    "ignore": [
-      "node_modules",
-      "dist",
-      "coverage",
-      "pipelines/map_builder/out",
-      "*.md"
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/coverage",
+      "!**/pipelines/map_builder/out",
+      "!**/*.md"
     ]
   },
   "formatter": {
@@ -18,7 +19,7 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "suspicious": {
         "noExplicitAny": "warn",
         "noAssignInExpressions": "warn"

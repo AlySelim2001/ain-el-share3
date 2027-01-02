@@ -6,6 +6,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:http/http.dart' as http;
 import 'package:ain_el_share3_mobile/models/report.dart';
 import 'package:ain_el_share3_mobile/services/offline_queue.dart';
+import 'package:ain_el_share3_mobile/services/reporter_identity.dart';
 
 /// Service for syncing pending reports from the local offline queue to Supabase REST API.
 /// Offline-first rule: reports are always saved locally first; sync never blocks submission.
@@ -95,7 +96,8 @@ class SyncService {
     if (!isConfigured) {
       return 'offline_no_creds';
     }
-    final body = json.encode(report.toSupabasePayload());
+    final reporterHash = await ReporterIdentity.getReporterHash();
+    final body = json.encode(report.toSupabasePayload(reporterHash: reporterHash));
 
     try {
       final response = await http

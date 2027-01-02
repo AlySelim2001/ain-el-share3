@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:crypto/crypto.dart';
 import 'package:uuid/uuid.dart';
 
 enum ServiceCode {
@@ -112,7 +111,9 @@ class ReportDraft {
 
   /// Maps this draft to the exact public.reports Supabase schema (0001-0009).
   /// Local-only fields (image path, EXIF flag, landmark) are intentionally omitted.
-  Map<String, Object?> toSupabasePayload() {
+  /// [reporterHash] must be a stable, non-identifying SHA-256 pseudonym
+  /// (see ReporterIdentity) — never a raw device identifier or PII.
+  Map<String, Object?> toSupabasePayload({required String reporterHash}) {
     final String dbCategory;
     switch (serviceCode) {
       case ServiceCode.electricity:
@@ -135,11 +136,10 @@ class ReportDraft {
     final desc = cleaned.length > 500 ? cleaned.substring(0, 500) : cleaned;
     final lon = lng ?? 31.2420;
     final la = lat ?? 29.9850;
-    final hash = sha256.convert(utf8.encode('ain_el_share3_v1:$id:$tenantId')).toString();
     return {
       'id': id,
       'tenant_id': tenantId,
-      'reporter_hash': hash,
+      'reporter_hash': reporterHash,
       'category': dbCategory,
       'description_clean': desc,
       'status': 'submitted',
