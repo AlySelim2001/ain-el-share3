@@ -1,6 +1,8 @@
-export type ServiceCategory = 'electricity' | 'water_sewage' | 'gas' | 'roads_infra';
-export type ViewMode = 'standard' | 'simple' | 'high-contrast' | 'large-text';
-export type AppView = 'home' | 'report' | 'emergency' | 'directory' | 'map' | 'status';
+export type ServiceCategory =
+  "electricity" | "water_sewage" | "gas" | "roads_infra";
+export type ViewMode = "standard" | "simple" | "high-contrast" | "large-text";
+export type AppView =
+  "home" | "report" | "emergency" | "directory" | "map" | "status" | "local";
 
 export interface ReportDraft {
   id?: string;
@@ -11,7 +13,7 @@ export interface ReportDraft {
   imageName?: string;
   imagePHash?: string;
   sectorId: string;
-  locationMode: 'gps' | 'manual';
+  locationMode: "gps" | "manual";
   lat?: number;
   lng?: number;
   landmark: string;
@@ -24,9 +26,9 @@ export interface ReportDraft {
  *              \----> failed_retryable (auto-retries with exponential backoff;
  *                                 409/unique-violation conflicts resolve as synced)
  */
-export type OutboxStatus = 'queued' | 'syncing' | 'synced' | 'failed_retryable';
+export type OutboxStatus = "queued" | "syncing" | "synced" | "failed_retryable";
 
-export type SyncFailureKind = 'retryable' | 'fatal' | 'conflict';
+export type SyncFailureKind = "retryable" | "fatal" | "conflict";
 
 export interface OutboxReport extends ReportDraft {
   id: string; // client-generated UUIDv7 (idempotent server key)
@@ -50,7 +52,7 @@ export interface AuthorityContact {
   name: string;
   phone: string;
   phones?: string[];
-  service: ServiceCategory | 'all' | 'gov';
+  service: ServiceCategory | "all" | "gov";
   note: string;
   emergency?: boolean;
 }

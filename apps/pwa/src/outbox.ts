@@ -204,7 +204,7 @@ export async function pruneSynced(olderThanDays = PRUNE_AFTER_DAYS, keep = 50): 
 }
 
 /** Stable, non-identifying device pseudonym hashed before leaving the browser (no PII). */
-async function reporterHash(): Promise<string> {
+export async function reporterHash(): Promise<string> {
   let deviceId = localStorage.getItem('ain-el-share3-device-id');
   if (!deviceId) {
     deviceId = uuidv7();

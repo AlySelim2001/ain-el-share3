@@ -59,6 +59,8 @@ const MapLoadingFallback = () => (
   </div>
 );
 import { CommunityHub } from './CommunityHub';
+import { LocalDirectory } from './LocalDirectory';
+import { ElderModeBar, type ElderModeState } from './ElderModeBar';
 import { classifyBoundary, type BoundaryCheck } from './geo';
 import type { AppView, OutboxReport, ReportDraft, ServiceCategory, ViewMode } from './types';
 
@@ -108,6 +110,7 @@ export default function App() {
     return (saved === 'simple' || saved === 'high-contrast' || saved === 'large-text' || saved === 'standard')
       ? saved : 'standard';
   });
+  const [elderMode, setElderMode] = useState<ElderModeState>({ enabled: false, fontScale: 1, highContrast: false, voiceAssist: false });
   const [draft, setDraft] = useState<ReportDraft>(emptyDraft);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [queue, setQueue] = useState<OutboxReport[]>([]);
@@ -182,8 +185,15 @@ export default function App() {
   }
 
   const modeClass = useMemo(() => {
-    return ['app', mode === 'simple' ? 'mode-simple' : '', mode === 'high-contrast' ? 'mode-high-contrast' : '', mode === 'large-text' ? 'mode-large-text' : ''].filter(Boolean).join(' ');
-  }, [mode]);
+    const elderHighContrast = elderMode.enabled && elderMode.highContrast;
+    return [
+      'app',
+      mode === 'simple' ? 'mode-simple' : '',
+      (mode === 'high-contrast' || elderHighContrast) ? 'mode-high-contrast' : '',
+      mode === 'large-text' ? 'mode-large-text' : '',
+      elderMode.enabled ? 'mode-elder' : ''
+    ].filter(Boolean).join(' ');
+  }, [mode, elderMode]);
 
   function go(v: AppView) {
     setView(v);
@@ -319,7 +329,7 @@ export default function App() {
         <button type="button" className="chip" onClick={() => speak('عين الشارع. يمكنك الإبلاغ عن مشكلة كهرباء أو مياه أو صرف أو غاز أو شارع. يمكنك الحفظ بدون إنترنت.')} aria-label="قراءة مساعدة صوتية">🔊 قراءة</button>
       </div>
 
-      <main id="main" className="container" tabIndex={-1}>
+      <main id="main" className="container" tabIndex={-1} style={elderMode.enabled ? { fontSize: `${elderMode.fontScale * 100}%` } : undefined}>
         {config.demoMode && (
           <div className="notice" role="status">
             وضع تجريبي (Demo): لم يتم ضبط إعدادات Supabase بعد. يعمل الحفظ المحلي والخرائط والأدلة بدون اتصال، ولن يتم إرسال البلاغات للسحابة حتى إعداد المتغيرات.
@@ -331,6 +341,15 @@ export default function App() {
             خريطة دار السلام المجمّعة متاحة (k-anonymity ≥ {mapsKMin}) — بدون بيانات شخصية أو نقاط فردية.
           </div>
         )}
+
+        <ElderModeBar
+          onEmergency={() => go('emergency')}
+          onPharmacy={() => { setNotice(''); go('local'); }}
+          onDirectory={() => { setNotice(''); go('local'); }}
+          onReport={() => go('report')}
+          onSpeak={speak}
+          onChange={setElderMode}
+        />
 
         {view === 'home' && (
           <section aria-label="الرئيسية">
@@ -361,6 +380,7 @@ export default function App() {
 
             <div className="quick-links">
               <button type="button" className="btn btn-secondary" onClick={() => go('directory')}>📞 دليل الجهات والأرقام</button>
+              <button type="button" className="btn btn-secondary" onClick={() => go('local')}>🏪 دليل الخدمات المحلي</button>
               <button type="button" className="btn btn-secondary" onClick={() => go('map')}>🗺️ خريطة دار السلام الفعلية</button>
               <button type="button" className="btn btn-secondary" onClick={() => go('status')}>📥 بلاغاتي</button>
             </div>
@@ -552,6 +572,19 @@ export default function App() {
                 </a>
               ))}
             </div>
+            <div className="row" style={{ marginTop: 16 }}>
+              <button type="button" className="btn btn-secondary" onClick={() => go('local')}>🏪 فتح دليل الخدمات المحلي (حرفيون/صيدليات/مبادرات)</button>
+            </div>
+          </section>
+        )}
+
+        {view === 'local' && (
+          <section aria-label="الدليل المحلي">
+            <div className="section-head">
+              <button type="button" className="btn btn-ghost" onClick={() => go('home')}>← رجوع</button>
+              <h1>خدمات دار السلام المحلية</h1>
+            </div>
+            <LocalDirectory onSpeak={speak} />
           </section>
         )}
 

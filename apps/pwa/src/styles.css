@@ -196,3 +196,13 @@ textarea.input { min-height: 120px; resize: vertical; }
     scroll-behavior: auto !important;
   }
 }
+
+/* Elder mode (T4) — larger controls, clear focus, no layout breakage */
+.mode-elder .btn { min-height: 60px; font-size: 1.05em; padding: 14px 20px; }
+.mode-elder .chip { min-height: 60px; font-size: 1.02em; }
+.mode-elder .input { min-height: 60px; font-size: 1.02em; }
+.mode-elder .big-card { min-height: 170px; }
+.mode-elder .contact-card { min-height: 84px; }
+.mode-elder .contact-phone { font-size: 1.75rem; }
+.mode-elder .field-label { font-size: 1.05em; }
+.elder-bar .btn:focus-visible, .elder-bar .chip:focus-visible, .elder-bar input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
