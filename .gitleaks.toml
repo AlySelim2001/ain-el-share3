@@ -1,0 +1,10 @@
+title = "Ain El Share3 gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "False positive: localStorage key name in apps/pwa/src/social.ts"
+regexes = [
+  '''ain_pledged_campaign_ids_v1'''
+]
